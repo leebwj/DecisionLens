@@ -13,6 +13,7 @@ namespace DecisionLens {
 
         [SerializeField] private Material dashedLine;
         [SerializeField] private float width = 0.05f;
+        [SerializeField] private float selectionSpin = 15f;
 
         [Header("Colors")]
         [SerializeField] private Color radiusColor = new Color32(0x7B, 0xAE, 0xFA, 0xFF);
@@ -78,7 +79,7 @@ namespace DecisionLens {
 
         // a ring around the selection, skipped for things like the floor that aren't part of any decision
         private void DrawSelection(GameObject selected) {
-            Renderer[] parts = TakesPart(selected) ? selected.GetComponentsInChildren<Renderer>() : new Renderer[0];
+            Collider[] parts = TakesPart(selected) ? selected.GetComponentsInChildren<Collider>() : new Collider[0];
 
             selection.enabled = parts.Length > 0;
             if (parts.Length == 0) {
@@ -86,13 +87,13 @@ namespace DecisionLens {
             }
 
             Bounds bounds = parts[0].bounds;
-            foreach (Renderer part in parts) {
+            foreach (Collider part in parts) {
                 bounds.Encapsulate(part.bounds);
             }
 
             Vector3 center = new Vector3(bounds.center.x, selected.transform.position.y, bounds.center.z);
             float size = new Vector2(bounds.extents.x, bounds.extents.z).magnitude + RING_MARGIN;
-            SetCircle(selection, center, size, selectionColor);
+            SetCircle(selection, center, size, selectionColor, Time.time * selectionSpin);
         }
 
         private static bool TakesPart(GameObject thing) {
@@ -115,12 +116,12 @@ namespace DecisionLens {
         }
 
         // lifted a little so the floor doesn't hide it
-        private void SetCircle(LineRenderer circle, Vector3 center, float size, Color color) {
+        private void SetCircle(LineRenderer circle, Vector3 center, float size, Color color, float turn = 0f) {
             circle.startColor = color;
             circle.endColor = color;
 
             for (int i = 0; i < CIRCLE_POINTS; i++) {
-                float angle = i * 2f * Mathf.PI / CIRCLE_POINTS;
+                float angle = turn * Mathf.Deg2Rad + i * 2f * Mathf.PI / CIRCLE_POINTS;
                 circle.SetPosition(i, center + new Vector3(Mathf.Cos(angle) * size, GROUND_LIFT, Mathf.Sin(angle) * size));
             }
         }
