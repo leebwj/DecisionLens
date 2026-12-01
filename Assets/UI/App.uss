@@ -131,6 +131,17 @@
     background-color: var(--dl-window);
 }
 
+/* below the tab strip, holding the scroll view and the What If panel over it */
+.lens__body {
+    flex-grow: 1;
+}
+
+.lens__header {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+}
+
 .lens__content {
     padding: 20px 24px;
 }
@@ -153,6 +164,146 @@
 .lens__section {
     margin-top: 24px;
     margin-bottom: var(--dl-space-8);
+}
+
+.lens__scroll {
+    flex-grow: 1;
+}
+
+/* a thin thumb with no track or arrows, over the content's right padding so the layout doesn't narrow
+   when the content gets long enough to scroll. the extra classes outrank the default theme's selectors */
+.lens__scroll .unity-scroll-view__vertical-scroller.unity-scroller--vertical {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 10px;
+    min-width: 10px;
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.lens__scroll .unity-scroller--vertical .unity-scroller__low-button,
+.lens__scroll .unity-scroller--vertical .unity-scroller__high-button {
+    display: none;
+}
+
+.lens__scroll .unity-scroller--vertical .unity-scroller__slider.unity-slider {
+    flex-grow: 1;
+    margin: var(--dl-space-2) 0;
+    padding: 0;
+}
+
+.lens__scroll .unity-scroller--vertical .unity-slider .unity-base-slider__tracker,
+.lens__scroll .unity-scroller--vertical .unity-slider .unity-base-slider__dragger-border {
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.lens__scroll .unity-scroller--vertical .unity-slider .unity-base-slider__dragger {
+    left: 2px;
+    width: 6px;
+    margin: 0;
+    border-width: 0;
+    border-radius: 3px;
+    background-color: var(--dl-control);
+}
+
+.lens__scroll .unity-scroller--vertical .unity-slider .unity-base-slider__dragger:hover {
+    background-color: var(--dl-hover);
+}
+
+/* a heading with something small on the same line, like a count */
+.lens__section-head {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.lens__badge {
+    padding: var(--dl-space-2) var(--dl-space-8);
+    background-color: var(--dl-selected);
+}
+
+/* the same width so a column of them lines up */
+.lens__badge--quiet,
+.lens__badge--changed {
+    min-width: 72px;
+    background-color: var(--dl-field);
+    -unity-text-align: middle-center;
+}
+
+.lens__badge--quiet {
+    color: var(--dl-muted);
+}
+
+.lens__badge--changed {
+    color: var(--dl-blue);
+}
+
+/* text on the left and a value on the right, lined up with the table's first and last columns */
+.lens__row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 32px;
+    padding: 6px var(--dl-space-16) 6px var(--dl-space-4);
+    border-bottom-width: 1px;
+    border-bottom-color: var(--dl-border);
+}
+
+.lens__row-detail {
+    margin-top: var(--dl-space-2);
+}
+
+/* a field and its label filling the row, the field box flush right */
+.lens__row--field {
+    padding-right: 0;
+}
+
+.lens__row--field > .unity-base-field {
+    flex-grow: 1;
+}
+
+.is-passed {
+    color: var(--dl-green);
+}
+
+.is-failed {
+    color: var(--dl-red);
+}
+
+.is-changed {
+    color: var(--dl-blue);
+}
+
+.lens__toggle {
+    margin: var(--dl-space-4) 0 0 0;
+}
+
+.lens__toggle .unity-toggle__text {
+    margin-left: var(--dl-space-8);
+}
+
+/* an inset field with a light tick, like the rest of the editor styling. the extra classes outrank the
+   default theme's checked and focus selectors, and focus looks the same so clicking leaves no outline behind */
+.lens__toggle.unity-toggle .unity-toggle__input .unity-toggle__checkmark,
+.lens__toggle.unity-toggle:checked .unity-toggle__input .unity-toggle__checkmark,
+.lens__toggle.unity-toggle:focus .unity-toggle__input .unity-toggle__checkmark {
+    width: 14px;
+    height: 14px;
+    margin: 0;
+    border-width: 1px;
+    border-radius: 2px;
+    border-color: var(--dl-border);
+    background-color: var(--dl-field);
+    -unity-background-image-tint-color: var(--dl-text);
+}
+
+.lens__toggle.unity-toggle:hover .unity-toggle__input .unity-toggle__checkmark {
+    border-color: var(--dl-control-border);
 }
 
 .table__head,
@@ -204,4 +355,315 @@
     flex-grow: 1;
     padding-right: var(--dl-space-16);
     -unity-text-align: middle-right;
+}
+
+/* state machine */
+
+.state-diagram {
+    padding: var(--dl-space-16) 0;
+    --line-color: var(--dl-muted);
+    --taken-line-color: var(--dl-blue);
+}
+
+.state-diagram__rest {
+    flex-direction: row;
+    justify-content: center;
+}
+
+/* room for the elbows between the rows */
+.state-diagram__states {
+    flex-direction: row;
+    margin-top: 56px;
+}
+
+.state-node {
+    min-height: 48px;
+    padding: var(--dl-space-8) var(--dl-space-12);
+    border-width: 1px;
+    border-color: var(--dl-border);
+    background-color: var(--dl-field);
+}
+
+.state-diagram__rest .state-node {
+    width: 150px;
+}
+
+/* equal widths, 16px apart */
+.state-diagram__states .state-node {
+    flex-grow: 1;
+    flex-basis: 0;
+    margin: 0 var(--dl-space-8);
+}
+
+.state-node--active {
+    background-color: var(--dl-selected);
+}
+
+.state-node__name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.state-node__note {
+    display: none;
+    flex-direction: row;
+    align-items: center;
+    margin-top: var(--dl-space-4);
+}
+
+.state-node--active .state-node__note,
+.state-node--previous .state-node__note {
+    display: flex;
+}
+
+.state-node__note-text {
+    font-size: var(--dl-font-small);
+    color: var(--dl-muted);
+}
+
+.state-node--active .state-node__note-text {
+    color: var(--dl-text);
+}
+
+.state-node__dot {
+    display: none;
+    width: 6px;
+    height: 6px;
+    margin-right: var(--dl-space-4);
+    border-radius: 3px;
+    background-color: var(--dl-text);
+}
+
+.state-node--active .state-node__dot {
+    display: flex;
+}
+
+/* buttons, the extra class outranks the default theme's selectors */
+
+.button.unity-button {
+    height: 26px;
+    margin: 0;
+    padding: 0 var(--dl-space-12);
+    border-width: 1px;
+    border-radius: 2px;
+    border-color: var(--dl-control-border);
+    background-color: var(--dl-control);
+    color: var(--dl-button-text);
+    font-size: var(--dl-font-body);
+}
+
+.button.unity-button:focus {
+    border-color: var(--dl-control-border);
+}
+
+.button.unity-button:hover {
+    background-color: var(--dl-hover);
+}
+
+.button.unity-button:active,
+.button.unity-button:hover:active {
+    background-color: var(--dl-pressed);
+}
+
+.button--primary.unity-button,
+.button--primary.unity-button:focus {
+    border-color: var(--dl-blue);
+    background-color: var(--dl-selected);
+}
+
+.button--primary.unity-button:hover,
+.button--primary.unity-button:active,
+.button--primary.unity-button:hover:active {
+    background-color: var(--dl-pressed);
+}
+
+/* what if, a separate mode inset over the lens with a highlight border */
+
+.what-if {
+    position: absolute;
+    top: var(--dl-space-8);
+    left: var(--dl-space-8);
+    right: var(--dl-space-8);
+    bottom: var(--dl-space-8);
+    overflow: hidden;
+    border-width: 2px;
+    border-radius: 6px;
+    border-color: var(--dl-blue);
+    background-color: var(--dl-window);
+}
+
+.what-if__page {
+    flex-grow: 1;
+}
+
+/* over both pages in the top corner, plain until hovered like the editor's own window buttons */
+.what-if__close.unity-button,
+.what-if__close.unity-button:focus {
+    position: absolute;
+    top: var(--dl-space-8);
+    right: var(--dl-space-8);
+    width: 24px;
+    height: 24px;
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    border-radius: 2px;
+    background-color: rgba(0, 0, 0, 0);
+    color: var(--dl-muted);
+    font-size: var(--dl-font-large);
+    -unity-text-align: middle-center;
+}
+
+.what-if__close.unity-button:hover {
+    background-color: var(--dl-hover);
+    color: var(--dl-text);
+}
+
+.what-if__close.unity-button:active,
+.what-if__close.unity-button:hover:active {
+    background-color: var(--dl-pressed);
+    color: var(--dl-text);
+}
+
+.what-if__content {
+    padding: 20px var(--dl-space-16);
+}
+
+.what-if__footer {
+    flex-shrink: 0;
+    padding: var(--dl-space-12) var(--dl-space-16) var(--dl-space-16);
+    border-top-width: 1px;
+    border-top-color: var(--dl-border);
+}
+
+.what-if__note {
+    margin-bottom: var(--dl-space-12);
+}
+
+/* buttons share the width equally, 8px apart. USS has no sibling selectors, so each gets half the gap on both
+   sides and the row pulls back out by the same amount */
+.what-if__buttons {
+    flex-direction: row;
+    margin: 0 -4px;
+}
+
+.what-if__buttons .button {
+    flex-grow: 1;
+    flex-basis: 0;
+    margin: 0 var(--dl-space-4);
+}
+
+/* number and position boxes: dark inset fields like the checkboxes, blue while typing in one */
+.what-if .unity-base-text-field {
+    margin: 0;
+}
+
+.what-if .unity-base-text-field .unity-base-text-field__input {
+    height: 24px;
+    margin: 0;
+    padding: 0 var(--dl-space-4);
+    border-width: 1px;
+    border-radius: 2px;
+    border-color: var(--dl-border);
+    background-color: var(--dl-field);
+    color: var(--dl-text);
+    font-size: var(--dl-font-body);
+    -unity-text-align: middle-left;
+    --unity-cursor-color: var(--dl-text);
+    --unity-selection-color: var(--dl-selected);
+}
+
+.what-if .unity-base-text-field:hover .unity-base-text-field__input {
+    border-color: var(--dl-control-border);
+}
+
+.what-if .unity-base-text-field:focus .unity-base-text-field__input {
+    border-color: var(--dl-blue);
+    color: var(--dl-blue);
+}
+
+/* a label column shared with the position rows, like the Inspector, so the boxes in both sections start
+   at the same place and the number boxes fill the rest of the row */
+.what-if__number .unity-base-field__label,
+.what-if__position > .unity-base-field__label {
+    width: 120px;
+    min-width: 120px;
+    flex-grow: 0;
+    flex-shrink: 0;
+    -unity-text-align: middle-left;
+}
+
+.what-if__number .unity-base-text-field__input {
+    flex-grow: 1;
+    width: auto;
+    min-width: 0;
+}
+
+/* the object's name, then X, Y and Z boxes sharing the rest. rows set outright, as the runtime theme leaves
+   the boxes in a column, where their flex-grow stretches them down instead of across */
+.what-if__position.unity-composite-field,
+.what-if__position .unity-composite-field__input,
+.what-if__position .unity-composite-field__field.unity-base-field {
+    flex-direction: row;
+    align-items: center;
+}
+
+.what-if__position .unity-composite-field__input {
+    flex-grow: 1;
+    min-width: 0;
+}
+
+.what-if__position .unity-composite-field__field .unity-base-text-field__input {
+    flex-grow: 1;
+    min-width: 0;
+}
+
+.what-if__position .unity-composite-field__field.unity-base-field {
+    flex-basis: 0;
+    flex-grow: 1;
+    margin: 0 0 0 var(--dl-space-8);
+}
+
+.what-if__position .unity-composite-field__field > .unity-base-field__label {
+    width: auto;
+    min-width: 0;
+    margin: 0 var(--dl-space-4) 0 0;
+    padding: 0;
+    font-size: var(--dl-font-small);
+    color: var(--dl-muted);
+    -unity-text-align: middle-left;
+}
+
+/* side by side 8px apart, the same way as the footer buttons */
+.what-if__cards {
+    flex-direction: row;
+    margin: 0 -4px;
+}
+
+.what-if__card {
+    flex-grow: 1;
+    flex-basis: 0;
+    margin: 0 var(--dl-space-4);
+    padding: var(--dl-space-8) var(--dl-space-12) var(--dl-space-12);
+    border-width: 1px;
+    border-color: var(--dl-border);
+    background-color: var(--dl-field);
+}
+
+.what-if__card--changed {
+    border-color: var(--dl-blue);
+}
+
+.what-if__card-name {
+    margin-top: var(--dl-space-4);
+    font-size: var(--dl-font-large);
+    -unity-font-style: bold;
+}
+
+.what-if__change {
+    flex-direction: row;
+}
+
+.what-if__arrow {
+    margin: 0 var(--dl-space-8);
 }

@@ -26,6 +26,7 @@
     --dl-space-16: 16px;
 
     --dl-font-title: 24px;
+    --dl-font-large: 18px;
     --dl-font-heading: 14px;
     --dl-font-body: 12px;
     --dl-font-small: 11px;

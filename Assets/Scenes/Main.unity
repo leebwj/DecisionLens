@@ -129,6 +129,7 @@ GameObject:
   m_Component:
   - component: {fileID: 43908543}
   - component: {fileID: 43908542}
+  - component: {fileID: 43908544}
   m_Layer: 0
   m_Name: Guard
   m_TagString: Untagged
@@ -167,6 +168,25 @@ Transform:
   - {fileID: 1330934186980548891}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &43908544
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 43908541}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9405c2eb816945e49d4494a97ae2cb8b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: DecisionLens::DecisionLens.StateMachine
+  description: NPC behavior
+  restingState: Idle
+  states:
+  - name: Sees creature
+    endsWhen: Creature lost
+  - name: Attacks player
+    endsWhen: Target lost
 --- !u!1 &74603399
 GameObject:
   m_ObjectHideFlags: 0

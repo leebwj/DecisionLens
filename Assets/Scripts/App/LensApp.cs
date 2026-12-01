@@ -13,6 +13,7 @@ namespace DecisionLens {
 
         private HierarchyPanel hierarchy;
         private DecisionPanel decisionPanel;
+        private WhatIfPanel whatIf;
         private SceneViewport viewport;
         private List<DecisionMaker> makers;
         private List<DecisionCandidate> candidates;
@@ -35,6 +36,11 @@ namespace DecisionLens {
 
             decisionPanel = new DecisionPanel(root);
 
+            // Applied is where the What If would be written into the scene, once there is logic for it
+            whatIf = new WhatIfPanel(root);
+            decisionPanel.WhatIfClicked += OpenWhatIf;
+            whatIf.ViewingChanges += ShowWhatIfChanges;
+
             viewport = new SceneViewport(root.Q("viewport"), sceneCamera);
             viewport.Clicked += Select;
         }
@@ -43,6 +49,34 @@ namespace DecisionLens {
         public void Select(GameObject target) {
             Selected = target;
             hierarchy.SetSelected(target);
+        }
+
+        // sample values from the design until there is What If logic, keep the fields to read the edits back
+        private void OpenWhatIf(GameObject subject) {
+            whatIf.Open(subject.name, "Decision Maker (Script)");
+
+            whatIf.AddNumber("Detection Radius", 15f);
+            whatIf.AddWholeNumber("Priority · Player", 2);
+            whatIf.AddWholeNumber("Priority · Creature", 1);
+
+            whatIf.AddPosition("Wall A", new Vector3(7.5f, 0f, 2.5f));
+            whatIf.AddPosition("Player", new Vector3(12.1f, 0f, 7f));
+            whatIf.AddPosition("Creature", new Vector3(6.2f, 0f, 7.3f));
+
+            whatIf.ShowComputed(new[] { new Condition("Player · Line Of Sight", "Clear", true) }, "Player");
+        }
+
+        // sample values from the design until the What If can be compared with the scene
+        private void ShowWhatIfChanges() {
+            whatIf.ShowComparison("Creature", "Player",
+                new[] {
+                    new Change("Wall A · Position", "X 4.0", "X 7.5"),
+                },
+                new[] {
+                    new Change("Player · Line Of Sight", "Blocked", "Clear", Tone.Failed, Tone.Passed),
+                    new Change("Player · In Range", "14.0 within 15"),
+                    new Change("Priority", "Player 2 · Creature 1"),
+                });
         }
 
         // LateUpdate so anything moved this frame is judged where it ended up

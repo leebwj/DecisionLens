@@ -32,23 +32,123 @@
             <ui:VisualElement class="tab-strip">
                 <ui:Label text="Decision Lens" class="tab tab--active" />
             </ui:VisualElement>
-            <ui:VisualElement name="lens-content" class="lens__content is-hidden">
-                <ui:Label name="selected-name" class="title" />
-                <ui:Label text="Edit Mode" class="subtitle" />
-                <ui:VisualElement name="lens-notes" />
-                <ui:VisualElement name="decision-table">
-                    <ui:Label text="Candidates" class="heading lens__section" />
-                    <ui:VisualElement class="table__head">
-                        <ui:Label text="Candidate" class="table__cell table__cell--candidate" />
-                        <ui:Label text="Distance" class="table__cell table__cell--distance" />
-                        <ui:Label text="Line Of Sight" class="table__cell table__cell--sight" />
-                        <ui:Label text="Priority" class="table__cell table__cell--priority" />
-                        <ui:Label text="Result" class="table__cell table__cell--result" />
+            <ui:VisualElement class="lens__body">
+                <ui:ScrollView name="lens-scroll" class="lens__scroll" horizontal-scroller-visibility="Hidden">
+                    <ui:VisualElement name="lens-content" class="lens__content is-hidden">
+                        <ui:VisualElement class="lens__header">
+                            <ui:VisualElement>
+                                <ui:Label name="selected-name" class="title" />
+                                <ui:Label name="selected-kind" text="Edit Mode" class="subtitle" />
+                            </ui:VisualElement>
+                            <ui:Button name="what-if-open" text="What If" class="button" />
+                        </ui:VisualElement>
+                        <ui:VisualElement name="lens-notes" />
+
+                        <ui:VisualElement name="behavior" class="is-hidden">
+                            <ui:VisualElement class="lens__section-head lens__section">
+                                <ui:Label text="State machine" class="heading" />
+                                <ui:Label name="state-count" class="caption" />
+                            </ui:VisualElement>
+                            <DecisionLens.StateDiagram name="state-diagram" />
+                            <ui:VisualElement class="lens__section-head lens__section">
+                                <ui:Label text="Active state" class="heading" />
+                                <ui:Label name="active-state" class="lens__badge" />
+                            </ui:VisualElement>
+                            <ui:Label text="Transitions" class="heading lens__section" />
+                            <ui:VisualElement name="transition-rows" />
+                        </ui:VisualElement>
+
+                        <ui:VisualElement name="decision">
+                            <ui:Label text="Candidates" class="heading lens__section" />
+                            <ui:VisualElement class="table__head">
+                                <ui:Label text="Candidate" class="table__cell table__cell--candidate" />
+                                <ui:Label text="Distance" class="table__cell table__cell--distance" />
+                                <ui:Label text="Line Of Sight" class="table__cell table__cell--sight" />
+                                <ui:Label text="Priority" class="table__cell table__cell--priority" />
+                                <ui:Label text="Result" class="table__cell table__cell--result" />
+                            </ui:VisualElement>
+                            <ui:VisualElement name="candidate-rows" />
+
+                            <ui:Label name="conditions-title" class="heading lens__section" />
+                            <ui:VisualElement name="condition-rows" />
+
+                            <ui:Label text="Gizmos" class="heading lens__section" />
+                            <ui:Toggle name="gizmo-radius" text="Detection Radius" value="true" class="lens__toggle" />
+                            <ui:Toggle name="gizmo-sight" text="Line Of Sight" value="true" class="lens__toggle" />
+                        </ui:VisualElement>
                     </ui:VisualElement>
-                    <ui:VisualElement name="candidate-rows" />
+                    <ui:Label name="lens-empty" text="Select an object in the scene or the Hierarchy to see the decisions it makes or takes part in." class="lens__hint" />
+                </ui:ScrollView>
+
+                <ui:VisualElement name="what-if" class="what-if is-hidden">
+
+                    <ui:VisualElement name="what-if-settings" class="what-if__page">
+                        <ui:ScrollView class="lens__scroll" horizontal-scroller-visibility="Hidden">
+                            <ui:VisualElement class="what-if__content">
+                                <ui:Label class="title what-if__subject" />
+                                <ui:Label text="What If · Scene unchanged" class="subtitle" />
+
+                                <ui:Label name="what-if-settings-title" class="heading lens__section" />
+                                <ui:VisualElement name="what-if-setting-rows" />
+
+                                <ui:VisualElement class="lens__section-head lens__section">
+                                    <ui:Label text="Position" class="heading" />
+                                    <ui:Label text="World space" class="caption" />
+                                </ui:VisualElement>
+                                <ui:VisualElement name="what-if-position-rows" />
+
+                                <ui:VisualElement class="lens__section-head lens__section">
+                                    <ui:Label text="Computed" class="heading" />
+                                    <ui:Label text="Read Only" class="lens__badge lens__badge--quiet" />
+                                </ui:VisualElement>
+                                <ui:VisualElement name="what-if-computed-rows" />
+                            </ui:VisualElement>
+                        </ui:ScrollView>
+                        <ui:VisualElement class="what-if__footer">
+                            <ui:Label text="Preview only. Your scene remains unchanged." class="caption what-if__note" />
+                            <ui:VisualElement class="what-if__buttons">
+                                <ui:Button name="what-if-view-changes" text="View Changes" class="button button--primary" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:VisualElement name="what-if-changes" class="what-if__page is-hidden">
+                        <ui:ScrollView class="lens__scroll" horizontal-scroller-visibility="Hidden">
+                            <ui:VisualElement class="what-if__content">
+                                <ui:Label class="title what-if__subject" />
+                                <ui:Label text="Original vs What If" class="subtitle" />
+
+                                <ui:Label text="Target" class="heading lens__section" />
+                                <ui:VisualElement class="what-if__cards">
+                                    <ui:VisualElement class="what-if__card">
+                                        <ui:Label text="Original" class="caption" />
+                                        <ui:Label name="original-target" class="what-if__card-name" />
+                                    </ui:VisualElement>
+                                    <ui:VisualElement name="what-if-card" class="what-if__card">
+                                        <ui:Label text="What If" class="caption" />
+                                        <ui:Label name="what-if-target" class="what-if__card-name" />
+                                    </ui:VisualElement>
+                                </ui:VisualElement>
+
+                                <ui:Label text="Edited" class="heading lens__section" />
+                                <ui:VisualElement name="what-if-edited-rows" />
+
+                                <ui:Label text="Conditions" class="heading lens__section" />
+                                <ui:VisualElement name="what-if-condition-rows" />
+                            </ui:VisualElement>
+                        </ui:ScrollView>
+                        <ui:VisualElement class="what-if__footer">
+                            <ui:VisualElement class="what-if__buttons">
+                                <ui:Button name="what-if-back" text="Back" class="button" />
+                                <ui:Button name="what-if-apply" text="Apply What If" class="button button--primary" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:Button name="what-if-close" text="×" class="what-if__close" />
+
                 </ui:VisualElement>
             </ui:VisualElement>
-            <ui:Label name="lens-empty" text="Select an object in the scene or the Hierarchy to see the decisions it makes or takes part in." class="lens__hint" />
         </ui:VisualElement>
 
     </ui:VisualElement>
