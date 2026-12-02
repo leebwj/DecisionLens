@@ -32,8 +32,10 @@ namespace DecisionLens {
                 field.SetValueWithoutNotify(get());
             });
 
+            // a tick box keeps the focus after a click with nothing left to type, so it always follows its value
             refreshers.Add(() => {
-                if (!IsBeingEdited(field) && !EqualityComparer<T>.Default.Equals(field.value, get())) {
+                bool typing = !(field is Toggle) && IsBeingEdited(field);
+                if (!typing && !EqualityComparer<T>.Default.Equals(field.value, get())) {
                     field.SetValueWithoutNotify(get());
                 }
             });

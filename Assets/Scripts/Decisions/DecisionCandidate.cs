@@ -13,7 +13,7 @@ namespace DecisionLens {
             set => priority = value;
         }
 
-        // the point a decision maker looks at
+        // where a line of sight to it is drawn to
         public Vector3 SightPoint => transform.position + Vector3.up * sightHeight;
     }
 }

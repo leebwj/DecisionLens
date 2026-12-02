@@ -10,6 +10,7 @@ namespace DecisionLens {
         Plain,
         Passed,
         Failed,
+        Quiet,
     }
 
     // a value on the second page of What If, before and after, or only before when it stays the same
@@ -47,12 +48,14 @@ namespace DecisionLens {
 
         private readonly VisualElement panel;
         private readonly VisualElement lens;
+        private readonly VisualElement lensFooter;
         private readonly VisualElement settingsPage;
+        private readonly ScrollView settingsScroll;
         private readonly VisualElement changesPage;
         private readonly UQueryState<Label> subjectLabels;
-        private readonly Label settingsTitle;
         private readonly VisualElement settingRows;
         private readonly VisualElement positionRows;
+        private readonly VisualElement activeRows;
         private readonly VisualElement computedRows;
         private readonly VisualElement whatIfCard;
         private readonly Label originalTarget;
@@ -65,12 +68,14 @@ namespace DecisionLens {
         public WhatIfPanel(VisualElement root) {
             panel = root.Q("what-if");
             lens = root.Q("lens-scroll");
+            lensFooter = root.Q("lens-footer");
             settingsPage = root.Q("what-if-settings");
+            settingsScroll = settingsPage.Q<ScrollView>();
             changesPage = root.Q("what-if-changes");
             subjectLabels = root.Query<Label>(className: "what-if__subject").Build();
-            settingsTitle = root.Q<Label>("what-if-settings-title");
             settingRows = root.Q("what-if-setting-rows");
             positionRows = root.Q("what-if-position-rows");
+            activeRows = root.Q("what-if-active-rows");
             computedRows = root.Q("what-if-computed-rows");
             whatIfCard = root.Q("what-if-card");
             originalTarget = root.Q<Label>("original-target");
@@ -84,24 +89,27 @@ namespace DecisionLens {
             root.Q<Button>("what-if-close").clicked += Cancel;
         }
 
-        // opens on an empty first page. settingsTitle heads the numbers, like a component's name in the Inspector
-        public void Open(string subject, string settingsTitle) {
+        // opens on an empty first page, at its top
+        public void Open(string subject) {
             subjectLabels.ForEach(label => label.text = subject);
-            this.settingsTitle.text = settingsTitle;
+            settingsScroll.scrollOffset = Vector2.zero;
             settingRows.Clear();
             positionRows.Clear();
+            activeRows.Clear();
             computedRows.Clear();
 
             ShowPage(settingsPage);
             panel.RemoveFromClassList("is-hidden");
 
-            // the lens is covered anyway, and its scroll bar would show past the panel's edge
+            // the lens is covered anyway, and its scroll bar and footer would show past the panel's edge
             lens.AddToClassList("is-blank");
+            lensFooter.AddToClassList("is-blank");
         }
 
         public void Close() {
             panel.AddToClassList("is-hidden");
             lens.RemoveFromClassList("is-blank");
+            lensFooter.RemoveFromClassList("is-blank");
         }
 
         // each Add puts a field on the first page and returns it, so its value can be read and watched
@@ -120,14 +128,19 @@ namespace DecisionLens {
             return field;
         }
 
+        // a box that takes an object out of the copy when unticked
+        public Toggle AddActive(string name, bool value) {
+            Toggle box = new Toggle { text = name, value = value };
+            box.AddToClassList("lens__toggle");
+            activeRows.Add(FieldRow(box));
+            return box;
+        }
+
         // replaces what was there, so it can be called again whenever a setting changes
         public void ShowComputed(IEnumerable<Condition> conditions, string target) {
             computedRows.Clear();
             foreach (Condition condition in conditions) {
-                computedRows.Add(LensRow.New(condition.name,
-                    condition.passed ? "Passed" : "Failed",
-                    condition.detail,
-                    condition.passed ? "is-passed" : "is-failed"));
+                computedRows.Add(LensRow.New(condition));
             }
             computedRows.Add(LensRow.New("Target", target ?? "None", valueClass: "lens__badge"));
         }
@@ -140,7 +153,7 @@ namespace DecisionLens {
 
             FillChanges(editedRows, edited);
             if (editedRows.childCount == 0) {
-                Label nothing = new Label("Nothing edited yet. Change a value or drag an object in the What If Preview.");
+                Label nothing = new Label("No edits yet.");
                 editedRows.Add(LensRow.Styled(nothing, "caption what-if__empty"));
             }
             FillChanges(conditionRows, conditions);
@@ -187,6 +200,7 @@ namespace DecisionLens {
             switch (tone) {
                 case Tone.Passed: return "is-passed";
                 case Tone.Failed: return "is-failed";
+                case Tone.Quiet: return "is-quiet";
                 default: return null;
             }
         }

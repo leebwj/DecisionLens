@@ -14,9 +14,11 @@ namespace DecisionLens {
         private readonly List<GameObject> originals = new List<GameObject>();
         private readonly List<GameObject> copies = new List<GameObject>();
 
-        public List<DecisionMaker> Makers { get; } = new List<DecisionMaker>();
-        public List<DecisionCandidate> Candidates { get; } = new List<DecisionCandidate>();
-        public List<SightObstacle> Obstacles { get; } = new List<SightObstacle>();
+        public IReadOnlyList<GameObject> Copies => copies;
+
+        // the ones in play in the copy right now
+        public List<DecisionCandidate> Candidates => Roles.InPlay<DecisionCandidate>(copies);
+        public List<SightObstacle> Obstacles => Roles.InPlay<SightObstacle>(copies);
 
         public WhatIfScene(IEnumerable<GameObject> sceneObjects) {
             foreach (GameObject original in sceneObjects) {
@@ -33,9 +35,6 @@ namespace DecisionLens {
 
                 originals.Add(original);
                 copies.Add(copy);
-                Makers.AddRange(copy.GetComponentsInChildren<DecisionMaker>());
-                Candidates.AddRange(copy.GetComponentsInChildren<DecisionCandidate>());
-                Obstacles.AddRange(copy.GetComponentsInChildren<SightObstacle>());
             }
         }
 
@@ -43,7 +42,17 @@ namespace DecisionLens {
             return copies[originals.IndexOf(original)];
         }
 
-        // what the copy has different from the scene: settings first, then where things stand
+        // the copy's own one of a script in the scene
+        public T CopyOf<T>(T original) where T : Component {
+            foreach ((T from, T to) in Pairs<T>()) {
+                if (from == original) {
+                    return to;
+                }
+            }
+            return null;
+        }
+
+        // what the copy has different from the scene: settings first, then what is active and where things stand
         public List<Change> Edits() {
             List<Change> edits = new List<Change>();
 
@@ -57,6 +66,11 @@ namespace DecisionLens {
             foreach ((DecisionCandidate original, DecisionCandidate copy) in Pairs<DecisionCandidate>()) {
                 if (original.Priority != copy.Priority) {
                     edits.Add(new Change($"{copy.name} · Priority", original.Priority.ToString(), copy.Priority.ToString()));
+                }
+            }
+            for (int i = 0; i < copies.Count; i++) {
+                if (originals[i].activeSelf != copies[i].activeSelf) {
+                    edits.Add(new Change($"{copies[i].name} · Active", YesOrNo(originals[i].activeSelf), YesOrNo(copies[i].activeSelf)));
                 }
             }
             for (int i = 0; i < copies.Count; i++) {
@@ -80,6 +94,7 @@ namespace DecisionLens {
             for (int i = 0; i < copies.Count; i++) {
                 originals[i].transform.SetPositionAndRotation(copies[i].transform.position, copies[i].transform.rotation);
                 originals[i].transform.localScale = copies[i].transform.localScale;
+                originals[i].SetActive(copies[i].activeSelf);
             }
         }
 
@@ -89,15 +104,19 @@ namespace DecisionLens {
             }
         }
 
-        // every component of one type in the scene, paired with its copy
+        // every component of one type in the scene, paired with its copy. inactive ones too, so the two always line up
         private IEnumerable<(T original, T copy)> Pairs<T>() where T : Component {
             for (int i = 0; i < copies.Count; i++) {
-                T[] from = originals[i].GetComponentsInChildren<T>();
-                T[] to = copies[i].GetComponentsInChildren<T>();
+                T[] from = originals[i].GetComponentsInChildren<T>(true);
+                T[] to = copies[i].GetComponentsInChildren<T>(true);
                 for (int j = 0; j < from.Length; j++) {
                     yield return (from[j], to[j]);
                 }
             }
+        }
+
+        private static string YesOrNo(bool value) {
+            return value ? "Yes" : "No";
         }
 
         private static void AddIfDifferent(List<Change> edits, string name, Vector3 before, Vector3 after) {

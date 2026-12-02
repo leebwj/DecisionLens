@@ -13,23 +13,32 @@ namespace DecisionLens {
 
         private readonly VisualElement page;
         private readonly VisualElement content;
-        private readonly VisualElement hint;
         private readonly Label objectName;
         private readonly Label tag;
         private readonly Label layer;
         private readonly VisualElement sections;
+        private readonly Toggle active;
 
         private readonly BoundFields fields = new BoundFields();
         private GameObject shown;
+        private int componentsShown;
+
+        // the box beside the name ticked or unticked
+        public event System.Action<GameObject, bool> ActiveChanged;
 
         public InspectorPanel(VisualElement root) {
             page = root.Q("inspector");
             content = root.Q("inspector-content");
-            hint = root.Q("inspector-empty");
             objectName = root.Q<Label>("inspector-name");
             tag = root.Q<Label>("inspector-tag");
             layer = root.Q<Label>("inspector-layer");
             sections = root.Q("inspector-sections");
+
+            active = root.Q<Toggle>("inspector-active");
+            active.RegisterValueChangedCallback(evt => {
+                shown.SetActive(evt.newValue);
+                ActiveChanged?.Invoke(shown, evt.newValue);
+            });
         }
 
         // every frame, so the values follow what happens in the scene. nothing to do while the tab is closed
@@ -39,11 +48,13 @@ namespace DecisionLens {
             }
 
             content.EnableInClassList("is-hidden", selected == null);
-            hint.EnableInClassList("is-hidden", selected != null);
 
-            // rebuilt only for a different object, so a field being typed in is left alone
-            if (selected != shown) {
+            // rebuilt only for a different object or one that gained a component, so a field being typed in is left alone
+            if (selected != shown || (selected != null && selected.GetComponentCount() != componentsShown)) {
                 Build(selected);
+            }
+            if (selected != null) {
+                active.SetValueWithoutNotify(selected.activeSelf);
             }
             fields.Refresh();
         }
@@ -56,6 +67,7 @@ namespace DecisionLens {
                 return;
             }
 
+            componentsShown = selected.GetComponentCount();
             objectName.text = selected.name;
             tag.text = selected.tag;
             layer.text = LayerMask.LayerToName(selected.layer);
@@ -86,6 +98,14 @@ namespace DecisionLens {
 
         private void AddScript(MonoBehaviour script) {
             VisualElement rows = AddSection(Nice(script.GetType().Name) + " (Script)");
+
+            // the box in a script's title switches it off without losing its values, as in the editor
+            Toggle enabled = new Toggle();
+            enabled.AddToClassList("lens__toggle");
+            enabled.AddToClassList("inspector__enabled");
+            enabled.RegisterCallback<PointerDownEvent>(evt => evt.StopPropagation());
+            fields.Bind(enabled, () => script.enabled, value => script.enabled = value);
+            rows.parent.Q(className: "inspector__section-head").Insert(1, enabled);
 
             foreach (FieldInfo field in ScriptFields.Of(script)) {
                 string name = Nice(field.Name);

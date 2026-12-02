@@ -269,10 +269,12 @@
     padding: 0 var(--dl-space-8);
 }
 
+/* the editor's button for new objects, which this tool has no use for */
 .hierarchy__add {
     width: 16px;
     margin-right: var(--dl-space-4);
     font-size: var(--dl-font-heading);
+    opacity: 0.4;
     -unity-text-align: middle-center;
 }
 
@@ -288,8 +290,39 @@
     background-color: var(--dl-field);
 }
 
-.search .caption {
-    margin-left: 6px;
+.search__field {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    margin: 0 0 0 6px;
+}
+
+/* only the text shows, the box around it is the search box itself */
+.search__field.unity-base-text-field .unity-base-text-field__input,
+.search__field.unity-base-text-field:focus .unity-base-text-field__input,
+.search__field.unity-base-text-field:hover .unity-base-text-field__input {
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+    color: var(--dl-text);
+    font-size: var(--dl-font-small);
+    --unity-cursor-color: var(--dl-text);
+    --unity-selection-color: var(--dl-selected);
+}
+
+.search__field .unity-base-text-field__input--placeholder {
+    color: var(--dl-muted);
+}
+
+.search__clear {
+    width: 14px;
+    color: var(--dl-muted);
+    -unity-text-align: middle-center;
+}
+
+.search__clear:hover {
+    color: var(--dl-text);
 }
 
 .hierarchy__scene {
@@ -307,6 +340,11 @@
 
 .hierarchy__scene--folded .icon {
     rotate: -90deg;
+}
+
+/* down to the bottom of the panel, so a press under the last row lands here */
+.hierarchy__rows {
+    flex-grow: 1;
 }
 
 .hierarchy__row {
@@ -327,6 +365,11 @@
 .hierarchy__row--selected,
 .hierarchy__row--selected:hover {
     background-color: var(--dl-selected);
+}
+
+.hierarchy__row--inactive .unity-label,
+.hierarchy__row--inactive .icon {
+    opacity: 0.45;
 }
 
 /* scene */
@@ -430,12 +473,16 @@
     flex-grow: 1;
 }
 
-/* fixed height so the scene above never resizes when the text changes */
+/* floats over the bottom corner of its view, so the scene keeps its full height whatever the card says */
 .scene__target {
-    flex-shrink: 0;
-    justify-content: center;
-    height: 82px;
-    padding: 0 var(--dl-space-16);
+    position: absolute;
+    left: var(--dl-space-12);
+    bottom: var(--dl-space-12);
+    max-width: 90%;
+    padding: var(--dl-space-8) var(--dl-space-12);
+    border-width: 1px;
+    border-radius: 3px;
+    border-color: var(--dl-border);
     background-color: var(--dl-field);
 }
 
@@ -444,19 +491,45 @@
 }
 
 /* what was edited, on one line however many there are */
-.scene__edits {
-    margin-top: var(--dl-space-4);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
 /* project and console, under the scene */
 
 .project {
     flex-shrink: 0;
     height: 140px;
+    overflow: hidden;
     background-color: var(--dl-base);
+}
+
+/* the top edge, dragged to resize the panel */
+.project__resize {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    height: 5px;
+}
+
+.project__resize:hover {
+    background-color: var(--dl-selected);
+}
+
+.tab-strip__space {
+    flex-grow: 1;
+}
+
+/* folds the panel down to its tabs */
+.tab-strip__button {
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+}
+
+.tab-strip__button:hover {
+    background-color: var(--dl-window);
+}
+
+.project--folded .tab-strip__button .icon {
+    rotate: 180deg;
 }
 
 .project .tab--active {
@@ -488,9 +561,14 @@
     padding-left: 20px;
 }
 
-/* the one whose files are listed beside it */
-.project__folder--open {
+.project__folder:hover {
     background-color: var(--dl-window);
+}
+
+/* the one whose files are listed beside it */
+.project__folder--open,
+.project__folder--open:hover {
+    background-color: var(--dl-selected);
 }
 
 .project__folder .unity-label {
@@ -500,6 +578,23 @@
 .project__files {
     flex-grow: 1;
     padding: var(--dl-space-12);
+    overflow: hidden;
+}
+
+/* a script's picture, in place of an icon */
+.project__script {
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 2px;
+    background-color: var(--dl-control);
+}
+
+.project__asset .project__script .unity-label {
+    margin: 0;
+    font-size: var(--dl-font-small);
+    -unity-font-style: bold;
 }
 
 .project__assets {
@@ -508,7 +603,7 @@
     margin-top: var(--dl-space-4);
 }
 
-/* a scene, opened with a double click */
+/* a scene, a script or a folder, opened with a double click */
 .project__asset {
     flex-direction: row;
     align-items: center;
@@ -549,8 +644,8 @@
     border-bottom-color: var(--dl-border);
 }
 
-.console__empty {
-    padding: var(--dl-space-8) var(--dl-space-12);
+.console__count {
+    margin-left: auto;
 }
 
 .console__line {
@@ -558,6 +653,11 @@
     border-bottom-width: 1px;
     border-bottom-color: var(--dl-border);
     white-space: normal;
+}
+
+/* about an object, which pressing the line selects */
+.console__line--link:hover {
+    background-color: var(--dl-window);
 }
 
 /* inspector and decision lens, sharing the right side */
@@ -584,6 +684,14 @@
 
 .inspector__header .heading {
     margin-left: var(--dl-space-4);
+}
+
+.inspector__header .inspector__active {
+    margin: 0 var(--dl-space-4) 0 var(--dl-space-8);
+}
+
+.inspector__section-head .inspector__enabled {
+    margin: 0 0 0 6px;
 }
 
 /* tag and layer side by side under the name, the two boxes the same width. the last box's gap is pulled back */
@@ -676,8 +784,19 @@
     text-overflow: ellipsis;
 }
 
-/* greyed out while the Game tab is open */
+/* the Game tab with the scene's camera switched off, around a line that says so */
+.scene__viewport--no-camera {
+    align-items: center;
+    justify-content: center;
+    background-color: rgb(0, 0, 0);
+}
+
+/* greyed out while the Game tab is open. each tool and not their row, whose background would darken with them */
 .scene__tools:disabled {
+    opacity: 1;
+}
+
+.tool:disabled {
     opacity: 0.4;
 }
 
@@ -707,10 +826,30 @@
     white-space: normal;
 }
 
-.lens__hint {
+/* every decision maker and its target, while nothing is selected */
+.lens__overview {
     padding: 20px 24px;
-    color: var(--dl-muted);
+}
+
+.lens__overview-title {
+    margin-bottom: var(--dl-space-8);
+}
+
+.lens__overview-empty {
     white-space: normal;
+}
+
+.lens__row--link:hover {
+    background-color: var(--dl-field);
+}
+
+/* a role the object can't take */
+.lens__row--off .lens__row-text {
+    opacity: 0.5;
+}
+
+.lens__row .lens__toggle {
+    margin: 0;
 }
 
 .lens__section {
@@ -720,6 +859,54 @@
 
 .lens__scroll {
     flex-grow: 1;
+}
+
+/* pinned under the scroll view, lined up with the content's padding */
+.lens__footer {
+    flex-shrink: 0;
+    padding: var(--dl-space-12) 24px var(--dl-space-16);
+    border-top-width: 1px;
+    border-top-color: var(--dl-border);
+}
+
+/* what the sight lines' colors mean, under the toggles that show them */
+.legend {
+    margin-top: var(--dl-space-8);
+}
+
+.legend__items {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-bottom: var(--dl-space-4);
+}
+
+.legend__item {
+    flex-direction: row;
+    align-items: center;
+    margin-right: var(--dl-space-16);
+}
+
+.legend__swatch {
+    width: 14px;
+    height: 3px;
+    margin-right: var(--dl-space-8);
+}
+
+/* these mirror the sight line colors in DecisionGizmos */
+.legend__swatch--clear {
+    background-color: var(--dl-green);
+}
+
+.legend__swatch--blocked {
+    background-color: var(--dl-red);
+}
+
+.legend__swatch--behind {
+    background-color: #8C8C8C;
+}
+
+.legend__swatch--others {
+    background-color: #4FC1E9;
 }
 
 /* a thin thumb with no track or arrows, over the content's right padding so the layout doesn't narrow
@@ -820,12 +1007,20 @@
     flex-grow: 1;
 }
 
+.lens__row--field > .lens__toggle {
+    margin: 0;
+}
+
 .is-passed {
     color: var(--dl-green);
 }
 
 .is-failed {
     color: var(--dl-red);
+}
+
+.is-quiet {
+    color: var(--dl-muted);
 }
 
 .is-changed {
@@ -894,15 +1089,17 @@
 }
 
 .table__cell--candidate {
-    width: 100px;
+    width: 114px;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .table__cell--distance {
-    width: 68px;
+    width: 60px;
 }
 
 .table__cell--sight {
-    width: 88px;
+    width: 82px;
 }
 
 .table__cell--priority {
@@ -931,6 +1128,7 @@
 /* room for the elbows between the rows */
 .state-diagram__states {
     flex-direction: row;
+    justify-content: center;
     margin-top: 56px;
 }
 
@@ -946,10 +1144,11 @@
     width: 150px;
 }
 
-/* equal widths, 16px apart */
+/* equal widths, 16px apart. a single state stays a box under the resting one and not a bar across the diagram */
 .state-diagram__states .state-node {
     flex-grow: 1;
     flex-basis: 0;
+    max-width: 50%;
     margin: 0 var(--dl-space-8);
 }
 
@@ -957,9 +1156,11 @@
     background-color: var(--dl-selected);
 }
 
+/* a long name goes onto a second line when there are several states side by side */
 .state-node__name {
     overflow: hidden;
     text-overflow: ellipsis;
+    white-space: normal;
 }
 
 .state-node__note {
@@ -1106,10 +1307,6 @@
     padding: var(--dl-space-12) var(--dl-space-16) var(--dl-space-16);
     border-top-width: 1px;
     border-top-color: var(--dl-border);
-}
-
-.what-if__note {
-    margin-bottom: var(--dl-space-12);
 }
 
 /* buttons share the width equally, 8px apart. USS has no sibling selectors, so each gets half the gap on both

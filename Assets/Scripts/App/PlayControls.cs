@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -16,6 +17,11 @@ namespace DecisionLens {
         public bool Playing { get; private set; }
         public bool Paused { get; private set; }
 
+        public event Action Started;
+
+        // after every animation is back at its start
+        public event Action Stopped;
+
         public PlayControls(VisualElement root) {
             play = root.Q("play");
             pause = root.Q("pause");
@@ -28,14 +34,19 @@ namespace DecisionLens {
         // stopping puts every animation back at its start. pause pressed beforehand makes it start paused
         public void TogglePlay() {
             Playing = !Playing;
-            if (!Playing) {
-                Paused = false;
-                foreach (Animator animator in Object.FindObjectsByType<Animator>(FindObjectsSortMode.None)) {
-                    animator.Rebind();
-                    animator.Update(0f);
-                }
+            if (Playing) {
+                Apply();
+                Started?.Invoke();
+                return;
+            }
+
+            Paused = false;
+            foreach (Animator animator in UnityEngine.Object.FindObjectsByType<Animator>(FindObjectsSortMode.None)) {
+                animator.Rebind();
+                animator.Update(0f);
             }
             Apply();
+            Stopped?.Invoke();
         }
 
         public void TogglePause() {

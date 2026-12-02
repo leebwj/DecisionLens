@@ -14,15 +14,12 @@ namespace DecisionLens {
             rows = root.Q("condition-rows");
         }
 
-        public void Show(string candidate, IEnumerable<Condition> conditions) {
-            title.text = $"{candidate} · Conditions";
+        public void Show(string candidate, bool isTarget, IEnumerable<Condition> conditions) {
+            title.text = isTarget ? $"Why {candidate} is the target" : $"Why {candidate} was rejected";
             rows.Clear();
 
             foreach (Condition condition in conditions) {
-                rows.Add(LensRow.New(condition.name,
-                    condition.passed ? "Passed" : "Failed",
-                    condition.detail,
-                    condition.passed ? "is-passed" : "is-failed"));
+                rows.Add(LensRow.New(condition));
             }
         }
     }

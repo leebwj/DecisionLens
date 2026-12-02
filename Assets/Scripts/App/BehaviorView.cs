@@ -12,6 +12,7 @@ namespace DecisionLens {
         private readonly Label activeState;
         private readonly VisualElement transitionRows;
         private StateMachine shown;
+        private IReadOnlyList<StateMachine.State> shownStates;
 
         public BehaviorView(VisualElement root) {
             section = root.Q("behavior");
@@ -21,10 +22,10 @@ namespace DecisionLens {
             transitionRows = root.Q("transition-rows");
         }
 
-        // null hides it. rebuilt only when it's a different machine, the active state is updated every call
+        // null hides it. rebuilt only for a different machine or new states, the active state is updated every call
         public void Show(StateMachine machine) {
             section.EnableInClassList("is-hidden", machine == null);
-            if (machine != shown) {
+            if (machine != shown || (machine != null && machine.States != shownStates)) {
                 shown = machine;
                 if (machine != null) {
                     Build(machine);
@@ -39,6 +40,7 @@ namespace DecisionLens {
         }
 
         private void Build(StateMachine machine) {
+            shownStates = machine.States;
             stateCount.text = machine.StateCount == 1 ? "1 state" : $"{machine.StateCount} states";
 
             List<string> names = new List<string>();

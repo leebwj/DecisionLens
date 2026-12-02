@@ -9,8 +9,11 @@ namespace DecisionLens {
     // in that view change the copy, the panel shows how its decision differs, and Apply writes the copy into the scene
     public class WhatIfMode {
 
+        private const string INACTIVE = "Inactive";
+
         private readonly WhatIfPanel panel;
         private readonly VisualElement view;
+        private readonly SceneViewport sceneView;
         private readonly SceneViewport preview;
         private readonly DecisionGizmos gizmos;
         private readonly TargetBar sceneBar;
@@ -22,6 +25,9 @@ namespace DecisionLens {
         // the copy of the decision maker it is open for
         private DecisionMaker copy;
 
+        // the copy last picked in the preview, outlined beside the decision maker so it is clear what a drag moves
+        private GameObject picked;
+
         // after the copy has been written into the scene
         public event Action Applied;
 
@@ -30,8 +36,9 @@ namespace DecisionLens {
         // the decision maker it is open for, in the real scene
         public DecisionMaker Subject { get; private set; }
 
-        // sceneBar is the bar under the real scene view, which names the scene's side of each edit while this is open
+        // sceneBar is the card over the real scene view, which keeps showing the scene's own target while this is open
         public WhatIfMode(VisualElement root, SceneViewport sceneView, DecisionGizmos gizmos, TargetBar sceneBar) {
+            this.sceneView = sceneView;
             this.gizmos = gizmos;
             this.sceneBar = sceneBar;
             view = root.Q("what-if-view");
@@ -39,6 +46,7 @@ namespace DecisionLens {
 
             preview = sceneView.Split(root.Q("what-if-viewport"), 1 << WhatIfScene.LAYER);
             preview.Show(false);
+            preview.Clicked += thing => picked = thing;
 
             panel = new WhatIfPanel(root);
             panel.Applied += Apply;
@@ -47,23 +55,39 @@ namespace DecisionLens {
 
         public void Open(DecisionMaker subject, IReadOnlyList<GameObject> sceneObjects) {
             Subject = subject;
+            picked = null;
+            sceneView.Editable = false;
             scene = new WhatIfScene(sceneObjects);
             copy = scene.CopyOf(subject.gameObject).GetComponent<DecisionMaker>();
-            panel.Open(copy.name, "Decision Maker (Script)");
+            panel.Open(copy.name);
+
+            // everything the decision could involve, candidates first. inactive ones too, as they can be made active here
+            List<GameObject> others = new List<GameObject>();
+            foreach (GameObject thing in scene.Copies) {
+                if (thing != copy.gameObject && Roles.Has(thing, DecisionRole.Candidate)) {
+                    others.Add(thing);
+                }
+            }
+            int candidateCount = others.Count;
+            foreach (GameObject thing in scene.Copies) {
+                if (thing != copy.gameObject && Roles.Has(thing, DecisionRole.SightObstacle) && !others.Contains(thing)) {
+                    others.Add(thing);
+                }
+            }
 
             FloatField radius = panel.AddNumber("Detection Radius", copy.DetectionRadius);
             fields.Bind(radius, () => copy.DetectionRadius, value => copy.DetectionRadius = value);
-            foreach (DecisionCandidate candidate in scene.Candidates) {
+            foreach (GameObject thing in others.GetRange(0, candidateCount)) {
+                DecisionCandidate candidate = thing.GetComponent<DecisionCandidate>();
                 IntegerField priority = panel.AddWholeNumber($"Priority · {candidate.name}", candidate.Priority);
                 fields.Bind(priority, () => candidate.Priority, value => candidate.Priority = value);
             }
 
             AddPosition(copy.transform);
-            foreach (DecisionCandidate candidate in scene.Candidates) {
-                AddPosition(candidate.transform);
-            }
-            foreach (SightObstacle obstacle in scene.Obstacles) {
-                AddPosition(obstacle.transform);
+            foreach (GameObject thing in others) {
+                AddPosition(thing.transform);
+                Toggle active = panel.AddActive(thing.name, thing.activeSelf);
+                fields.Bind(active, () => thing.activeSelf, value => thing.SetActive(value));
             }
 
             view.RemoveFromClassList("is-hidden");
@@ -80,14 +104,17 @@ namespace DecisionLens {
             panel.ShowComputed(Computed(whatIf), TargetName(whatIf));
             panel.ShowComparison(TargetName(original), TargetName(whatIf), edits, ConditionChanges(original, whatIf));
 
-            // each bar names its own side of every edit
-            string before = string.Join(",  ", edits.ConvertAll(edit => $"{edit.name} {edit.before}"));
-            string after = string.Join(",  ", edits.ConvertAll(edit => $"{edit.name} {edit.after}"));
-            sceneBar.Show(Explanation.TargetName(original), before);
-            previewBar.Show(Explanation.TargetName(whatIf), after, TargetName(whatIf) != TargetName(original));
+            sceneBar.Show(Explanation.TargetName(original));
+            previewBar.Show(Explanation.TargetName(whatIf), TargetName(whatIf) != TargetName(original));
 
             // always the decision maker's own lines, whatever is selected in the real scene
-            gizmos.Draw(copy.gameObject, new List<Decision> { whatIf }, WhatIfScene.LAYER);
+            gizmos.Draw(copy.gameObject, new List<Decision> { whatIf }, WhatIfScene.LAYER, picked);
+        }
+
+        // closes without applying, like the panel's own close button
+        public void Cancel() {
+            panel.Close();
+            Close();
         }
 
         private void Apply() {
@@ -104,6 +131,7 @@ namespace DecisionLens {
             gizmos.Clear(WhatIfScene.LAYER);
             preview.Show(false);
             view.AddToClassList("is-hidden");
+            sceneView.Editable = true;
         }
 
         private void AddPosition(Transform transform) {
@@ -126,18 +154,35 @@ namespace DecisionLens {
             return computed;
         }
 
-        // the same conditions before and after. both decisions list their candidates in scene order
-        private static List<Change> ConditionChanges(Decision original, Decision whatIf) {
+        // the same conditions before and after, each candidate against its own copy.
+        // one that is only active on one side has nothing to compare on the other
+        private List<Change> ConditionChanges(Decision original, Decision whatIf) {
             List<Change> changes = new List<Change>();
-            for (int i = 0; i < original.results.Count; i++) {
-                CandidateResult before = original.results[i];
-                CandidateResult after = whatIf.results[i];
+            List<CandidateResult> onlyInCopy = new List<CandidateResult>(whatIf.results);
 
-                changes.Add(Compare(Named(before, Conditions.InRange(original, before)), Named(after, Conditions.InRange(whatIf, after))));
-                changes.Add(Compare(Named(before, Conditions.LineOfSight(before)), Named(after, Conditions.LineOfSight(after))));
+            foreach (CandidateResult before in original.results) {
+                DecisionCandidate twin = scene.CopyOf(before.candidate);
+                CandidateResult after = whatIf.results.Find(result => result.candidate == twin);
+                onlyInCopy.Remove(after);
+
+                Condition range = Named(before, Conditions.InRange(original, before));
+                Condition sight = Named(before, Conditions.LineOfSight(before));
+                if (after == null) {
+                    changes.Add(new Change(range.name, range.detail, INACTIVE, ToneOf(range)));
+                    changes.Add(new Change(sight.name, sight.detail, INACTIVE, ToneOf(sight)));
+                } else {
+                    changes.Add(Compare(range, Named(after, Conditions.InRange(whatIf, after))));
+                    changes.Add(Compare(sight, Named(after, Conditions.LineOfSight(after))));
+                }
+            }
+            foreach (CandidateResult after in onlyInCopy) {
+                Condition range = Named(after, Conditions.InRange(whatIf, after));
+                Condition sight = Named(after, Conditions.LineOfSight(after));
+                changes.Add(new Change(range.name, INACTIVE, range.detail, Tone.Plain, ToneOf(range)));
+                changes.Add(new Change(sight.name, INACTIVE, sight.detail, Tone.Plain, ToneOf(sight)));
             }
 
-            if (original.results.Count > 0) {
+            if (original.results.Count > 0 || whatIf.results.Count > 0) {
                 string priorities = Priorities(original);
                 string newPriorities = Priorities(whatIf);
                 changes.Add(new Change("Priority", priorities, newPriorities != priorities ? newPriorities : null));
@@ -146,22 +191,26 @@ namespace DecisionLens {
         }
 
         private static Condition Named(CandidateResult result, Condition condition) {
-            return new Condition($"{result.candidate.name} · {condition.name}", condition.detail, condition.passed);
+            return new Condition($"{result.candidate.name} · {condition.name}", condition.detail, condition.verdict);
         }
 
-        // verdict colors only when the verdict flips, any other new value is just highlighted
+        // verdict colors only when the verdict changes, any other new value is just highlighted
         private static Change Compare(Condition before, Condition after) {
             if (before.detail == after.detail) {
                 return new Change(before.name, before.detail);
             }
-            if (before.passed == after.passed) {
+            if (before.verdict == after.verdict) {
                 return new Change(before.name, before.detail, after.detail);
             }
             return new Change(before.name, before.detail, after.detail, ToneOf(before), ToneOf(after));
         }
 
         private static Tone ToneOf(Condition condition) {
-            return condition.passed ? Tone.Passed : Tone.Failed;
+            switch (condition.verdict) {
+                case Verdict.Passed: return Tone.Passed;
+                case Verdict.Failed: return Tone.Failed;
+                default: return Tone.Quiet;
+            }
         }
 
         // "Player 2 · Creature 1"

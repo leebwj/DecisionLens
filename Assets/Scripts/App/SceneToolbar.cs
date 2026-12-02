@@ -12,7 +12,8 @@ namespace DecisionLens {
         private readonly VisualElement[] tools;
         private readonly VisualElement topDown;
         private readonly VisualElement gizmoSwitch;
-        private readonly UQueryState<Label> viewModes;
+        private readonly Label sceneMode;
+        private readonly Label previewMode;
         private readonly Label sceneTab;
         private readonly Label gameTab;
         private readonly VisualElement toolRow;
@@ -32,7 +33,8 @@ namespace DecisionLens {
             topDown.RegisterCallback<PointerDownEvent>(evt => ToggleTopDown());
             gizmoSwitch = root.Q("view-gizmos");
             gizmoSwitch.RegisterCallback<PointerDownEvent>(evt => ToggleGizmos());
-            viewModes = root.Query<Label>(className: "scene__mode").Build();
+            sceneMode = root.Q<Label>("view-mode");
+            previewMode = root.Q<Label>("what-if-view-mode");
 
             sceneTab = root.Q<Label>("tab-scene");
             gameTab = root.Q<Label>("tab-game");
@@ -42,15 +44,19 @@ namespace DecisionLens {
             gameTab.RegisterCallback<PointerDownEvent>(evt => ShowGameView(true));
         }
 
-        // the Game tab shows what the camera sees and nothing of the editor: no gizmos, no picking, no tools
+        public bool ShowingGameView => viewport.Game;
+
+        // the Game tab shows what the scene's camera sees and nothing of the editor: no gizmos, no picking, no tools
         public void ShowGameView(bool game) {
             gizmos.InGameView = game;
+            viewport.Game = game;
             viewport.Interactive = !game;
             toolRow.SetEnabled(!game);
 
             sceneTab.EnableInClassList("tab--active", !game);
             gameTab.EnableInClassList("tab--active", game);
             viewTitle.text = game ? "Game View" : "Scene View";
+            ShowViewModes();
         }
 
         public void Use(SceneTool tool) {
@@ -63,7 +69,14 @@ namespace DecisionLens {
         public void ToggleTopDown() {
             viewport.TopDown = !viewport.TopDown;
             topDown.EnableInClassList("tool--on", viewport.TopDown);
-            viewModes.ForEach(mode => mode.text = viewport.TopDown ? "Top · Orthographic" : "Persp");
+            ShowViewModes();
+        }
+
+        // the Game tab names its display as in the editor. the What If preview is always a scene view
+        private void ShowViewModes() {
+            string looking = viewport.TopDown ? "Top · Orthographic" : "Persp";
+            sceneMode.text = viewport.Game ? "Display 1" : looking;
+            previewMode.text = looking;
         }
 
         // everything but the selection ring, the lens has a switch for each kind

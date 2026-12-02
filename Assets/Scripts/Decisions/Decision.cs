@@ -19,10 +19,12 @@ namespace DecisionLens {
         public DecisionCandidate candidate;
         public float distance;
         public bool inRange;
+
+        // sight is only checked in range, so out of range nothing blocks it and it isn't seen either
         public SightObstacle blockedBy;
         public Vector3 blockedAt;
 
-        public bool CanSee => blockedBy == null;
+        public bool CanSee => inRange && blockedBy == null;
         public bool Passes => inRange && CanSee;
 
         // the higher priority wins, the nearer one on a tie

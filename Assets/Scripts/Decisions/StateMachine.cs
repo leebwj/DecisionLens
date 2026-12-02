@@ -15,11 +15,9 @@ namespace DecisionLens {
             public string endsWhen;
         }
 
-        [SerializeField] private string description = "NPC behavior";
         [SerializeField] private string restingState = "Idle";
         [SerializeField] private List<State> states = new List<State>();
 
-        public string Description => description;
         public string RestingState => restingState;
 
         // every state but the resting one
@@ -50,6 +48,16 @@ namespace DecisionLens {
             Previous = Active;
             Active = state;
             return true;
+        }
+
+        // every state but the resting one, as a new list so whoever shows them can tell they changed.
+        // an active state that is gone goes back to rest
+        public void SetStates(IEnumerable<State> replacements) {
+            states = new List<State>(replacements);
+            if (!HasState(Active)) {
+                Previous = Active;
+                Active = restingState;
+            }
         }
 
         public bool HasState(string state) {

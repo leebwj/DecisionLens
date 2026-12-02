@@ -94,7 +94,7 @@ namespace DecisionLens {
                 node.Value.EnableInClassList("state-node--active", isActive);
                 node.Value.EnableInClassList("state-node--previous", isPrevious);
                 node.Value.Q<Label>(className: "state-node__note-text").text =
-                    isActive ? "Active state" : isPrevious ? "Previous state" : "";
+                    isActive ? "Current state" : isPrevious ? "Previous state" : "";
             }
             MarkDirtyRepaint();
         }

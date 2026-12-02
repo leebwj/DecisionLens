@@ -3,7 +3,8 @@ using UnityEngine;
 
 namespace DecisionLens {
 
-    // picks a target: it has to be in range and in sight, then the highest priority wins, the nearer one on a tie
+    // picks a target from every candidate but itself. range and sight are judged on the floor plan, like the ring
+    // drawn on the floor: in range, then in view, then the highest priority wins and the nearer one on a tie
     public class DecisionMaker : MonoBehaviour {
 
         [SerializeField, Min(0f)] private float detectionRadius = 15f;
@@ -14,7 +15,21 @@ namespace DecisionLens {
             set => detectionRadius = Mathf.Max(0f, value);
         }
 
+        // where its lines of sight are drawn from
         public Vector3 Eye => transform.position + Vector3.up * eyeHeight;
+
+        // for one given the role at run time, whose default height may be above a short body: it looks from
+        // where it is seen as a candidate, or else from the middle of its body
+        public void FitEyeToBody() {
+            if (TryGetComponent(out DecisionCandidate candidate)) {
+                eyeHeight = candidate.SightPoint.y - transform.position.y;
+                return;
+            }
+            Renderer body = GetComponentInChildren<Renderer>();
+            if (body != null) {
+                eyeHeight = Mathf.Max(0f, body.bounds.center.y - transform.position.y);
+            }
+        }
 
         public Decision Decide(List<DecisionCandidate> candidates, List<SightObstacle> obstacles) {
             // colliders don't follow objects moved this frame until synced
@@ -24,6 +39,9 @@ namespace DecisionLens {
             decision.maker = this;
 
             foreach (DecisionCandidate candidate in candidates) {
+                if (candidate.gameObject == gameObject) {
+                    continue;
+                }
                 CandidateResult result = Check(candidate, obstacles);
                 decision.results.Add(result);
 
@@ -37,20 +55,29 @@ namespace DecisionLens {
         private CandidateResult Check(DecisionCandidate candidate, List<SightObstacle> obstacles) {
             CandidateResult result = new CandidateResult();
             result.candidate = candidate;
-            result.distance = Vector3.Distance(transform.position, candidate.transform.position);
+            Vector3 across = candidate.transform.position - transform.position;
+            result.distance = new Vector2(across.x, across.z).magnitude;
             result.inRange = result.distance <= detectionRadius;
+            if (!result.inRange) {
+                return result;
+            }
 
-            Vector3 toCandidate = candidate.SightPoint - Eye;
-            Ray sight = new Ray(Eye, toCandidate);
-            float nearestHit = toCandidate.magnitude;
-
-            // each hit shortens the ray, so the nearest obstacle ends up as the blocker
+            // each hit shortens the line, so the nearest obstacle ends up as the blocker.
+            // the two ends of the line can be obstacles themselves, and don't block their own line
+            float nearest = 1f;
             foreach (SightObstacle obstacle in obstacles) {
-                if (obstacle.Blocks(sight, nearestHit, out float hitDistance)) {
-                    nearestHit = hitDistance;
-                    result.blockedBy = obstacle;
-                    result.blockedAt = sight.GetPoint(hitDistance);
+                if (obstacle.gameObject == gameObject || obstacle.gameObject == candidate.gameObject) {
+                    continue;
                 }
+                if (obstacle.Blocks(transform.position, candidate.transform.position, nearest, out float share)) {
+                    nearest = share;
+                    result.blockedBy = obstacle;
+                }
+            }
+
+            // as far along the drawn line as the obstacle stands along the floor, so the line turns red there
+            if (result.blockedBy != null) {
+                result.blockedAt = Vector3.Lerp(Eye, candidate.SightPoint, nearest);
             }
             return result;
         }
