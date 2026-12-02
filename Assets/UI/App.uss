@@ -40,6 +40,10 @@
 
 .app {
     flex-grow: 1;
+}
+
+.workspace {
+    flex-grow: 1;
     flex-direction: row;
 }
 
@@ -50,14 +54,200 @@
     background-color: var(--dl-toolbar);
 }
 
+/* the same line above and below, so the name stays in the middle */
 .tab {
     padding: 0 var(--dl-space-12);
+    border-top-width: 2px;
+    border-bottom-width: 2px;
+    border-color: rgba(0, 0, 0, 0);
+    color: var(--dl-muted);
     -unity-text-align: middle-left;
 }
 
-.tab--active {
+.tab--button:hover {
     background-color: var(--dl-window);
 }
+
+/* the open tab, marked along the top like the editor's own */
+.tab--active {
+    border-top-color: var(--dl-selected);
+    background-color: var(--dl-window);
+    color: var(--dl-text);
+}
+
+.tab-strip--low {
+    height: 32px;
+}
+
+/* the editor's own menus and toolbar across the top */
+
+.menu-bar {
+    flex-direction: row;
+    flex-shrink: 0;
+    align-items: center;
+    height: 28px;
+    padding-left: var(--dl-space-4);
+    background-color: var(--dl-app);
+}
+
+.menu-bar__item {
+    height: 22px;
+    padding: 0 var(--dl-space-8);
+    border-radius: 2px;
+    -unity-text-align: middle-left;
+}
+
+.menu-bar__item:hover,
+.menu-bar__item--open {
+    background-color: var(--dl-window);
+}
+
+/* the open menu, laid over the window under its title */
+.menu {
+    position: absolute;
+    min-width: 220px;
+    padding: var(--dl-space-4) 0;
+    border-width: 1px;
+    border-color: var(--dl-control);
+    background-color: var(--dl-base);
+}
+
+.menu__item {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    height: 26px;
+    padding: 0 var(--dl-space-12);
+}
+
+.menu__item:hover {
+    background-color: var(--dl-selected);
+}
+
+.menu__shortcut {
+    margin-left: 24px;
+    color: var(--dl-muted);
+}
+
+/* can't be run right now */
+.menu__item--off .unity-label {
+    color: var(--dl-disabled);
+}
+
+.menu__item--off:hover {
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.menu__separator {
+    height: 1px;
+    margin: var(--dl-space-4) 0;
+    background-color: var(--dl-toolbar);
+}
+
+.toolbar {
+    flex-direction: row;
+    flex-shrink: 0;
+    align-items: center;
+    height: 36px;
+    padding: 0 var(--dl-space-8);
+    background-color: var(--dl-app);
+}
+
+/* both sides the same width, so the play buttons stay in the middle of the window */
+.toolbar__side {
+    flex-grow: 1;
+    flex-basis: 0;
+    flex-direction: row;
+    align-items: center;
+}
+
+.toolbar__side--right {
+    justify-content: flex-end;
+}
+
+.toolbar__play {
+    flex-direction: row;
+}
+
+.toolbar__button {
+    align-items: center;
+    justify-content: center;
+    min-width: 66px;
+    height: 26px;
+    padding: 0 var(--dl-space-8);
+    border-radius: 2px;
+    background-color: var(--dl-window);
+    -unity-text-align: middle-left;
+}
+
+.toolbar__button:hover {
+    background-color: var(--dl-control);
+}
+
+.toolbar__button--icon {
+    min-width: 32px;
+    margin-left: 1px;
+    padding: 0;
+}
+
+/* lit while playing or paused */
+.toolbar__button--on,
+.toolbar__button--on:hover {
+    background-color: var(--dl-pressed);
+}
+
+.toolbar__side .toolbar__button,
+.toolbar__side .toolbar__icon {
+    margin-right: var(--dl-space-8);
+}
+
+.toolbar__side--right .toolbar__button,
+.toolbar__side--right .toolbar__icon {
+    margin-right: 0;
+    margin-left: var(--dl-space-12);
+}
+
+/* icons from the style guide, 14px unless a size is added */
+
+.icon {
+    flex-shrink: 0;
+    width: 14px;
+    height: 14px;
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+}
+
+.icon--small {
+    width: 12px;
+    height: 12px;
+}
+
+.icon--16 {
+    width: 16px;
+    height: 16px;
+}
+
+.icon--large {
+    width: 32px;
+    height: 32px;
+}
+
+.icon--camera { background-image: url("Icons/camera.png"); }
+.icon--cloud { background-image: url("Icons/cloud.png"); }
+.icon--cube { background-image: url("Icons/cube.png"); }
+.icon--cube-large { background-image: url("Icons/cube-large.png"); }
+.icon--down { background-image: url("Icons/down.png"); }
+.icon--folder { background-image: url("Icons/folder.png"); }
+.icon--history { background-image: url("Icons/history.png"); }
+.icon--move { background-image: url("Icons/move.png"); }
+.icon--pause { background-image: url("Icons/pause.png"); }
+.icon--play { background-image: url("Icons/play.png"); }
+.icon--rotate { background-image: url("Icons/rotate.png"); }
+.icon--scale { background-image: url("Icons/scale.png"); }
+.icon--search { background-image: url("Icons/search.png"); }
+.icon--step { background-image: url("Icons/step.png"); }
+.icon--sun { background-image: url("Icons/sun.png"); }
 
 /* hierarchy */
 
@@ -67,18 +257,67 @@
     background-color: var(--dl-base);
 }
 
+.hierarchy .tab--active {
+    background-color: var(--dl-base);
+}
+
+.hierarchy__search {
+    flex-direction: row;
+    flex-shrink: 0;
+    align-items: center;
+    height: 32px;
+    padding: 0 var(--dl-space-8);
+}
+
+.hierarchy__add {
+    width: 16px;
+    margin-right: var(--dl-space-4);
+    font-size: var(--dl-font-heading);
+    -unity-text-align: middle-center;
+}
+
+.search {
+    flex-grow: 1;
+    flex-direction: row;
+    align-items: center;
+    height: 24px;
+    padding: 0 6px;
+    border-width: 1px;
+    border-radius: 2px;
+    border-color: var(--dl-border);
+    background-color: var(--dl-field);
+}
+
+.search .caption {
+    margin-left: 6px;
+}
+
 .hierarchy__scene {
+    flex-direction: row;
+    flex-shrink: 0;
+    align-items: center;
     height: 28px;
-    margin-top: var(--dl-space-4);
-    padding-left: var(--dl-space-12);
-    -unity-text-align: middle-left;
+    padding-left: var(--dl-space-8);
+}
+
+.hierarchy__scene .unity-label {
+    margin-left: 6px;
     -unity-font-style: bold;
 }
 
+.hierarchy__scene--folded .icon {
+    rotate: -90deg;
+}
+
 .hierarchy__row {
+    flex-direction: row;
+    align-items: center;
     height: 28px;
     padding-left: 28px;
-    -unity-text-align: middle-left;
+}
+
+.hierarchy__row .unity-label {
+    margin-left: var(--dl-space-8);
 }
 
 .hierarchy__row:hover {
@@ -96,6 +335,85 @@
     flex-grow: 1;
 }
 
+.scene__tools {
+    flex-direction: row;
+    flex-shrink: 0;
+    align-items: center;
+    height: 32px;
+    padding: 0 var(--dl-space-8);
+    background-color: var(--dl-window);
+}
+
+.scene__tools-space {
+    flex-grow: 1;
+}
+
+.tool {
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 24px;
+    margin-right: var(--dl-space-4);
+    border-radius: 2px;
+}
+
+.tool:hover {
+    background-color: var(--dl-control);
+}
+
+.tool--on,
+.tool--on:hover {
+    background-color: var(--dl-pressed);
+}
+
+/* 2D and Gizmos, on the right */
+.tool--text {
+    width: auto;
+    margin: 0 0 0 var(--dl-space-4);
+    padding: 0 var(--dl-space-8);
+    -unity-text-align: middle-center;
+}
+
+/* the real scene, and beside it the What If copy while that is open */
+.scene__views {
+    flex-grow: 1;
+    flex-direction: row;
+}
+
+.scene__view {
+    flex-grow: 1;
+    flex-basis: 0;
+}
+
+.scene__view--what-if {
+    border-left-width: 1px;
+    border-left-color: var(--dl-border);
+}
+
+.scene__view--what-if .scene__header {
+    border-bottom-color: var(--dl-blue);
+}
+
+.scene__badge {
+    min-width: 70px;
+    padding: var(--dl-space-2) var(--dl-space-8);
+    border-radius: 2px;
+    background-color: var(--dl-base);
+    -unity-text-align: middle-center;
+}
+
+.scene__badge--on {
+    background-color: var(--dl-selected);
+}
+
+.scene__mode {
+    flex-shrink: 0;
+    height: 28px;
+    padding-left: var(--dl-space-16);
+    background-color: var(--dl-base);
+    -unity-text-align: middle-left;
+}
+
 .scene__header {
     flex-direction: row;
     flex-shrink: 0;
@@ -103,6 +421,8 @@
     justify-content: space-between;
     height: 42px;
     padding: 0 var(--dl-space-16);
+    border-bottom-width: 2px;
+    border-bottom-color: var(--dl-window);
     background-color: var(--dl-window);
 }
 
@@ -114,7 +434,7 @@
 .scene__target {
     flex-shrink: 0;
     justify-content: center;
-    height: 60px;
+    height: 82px;
     padding: 0 var(--dl-space-16);
     background-color: var(--dl-field);
 }
@@ -123,13 +443,245 @@
     margin-bottom: var(--dl-space-4);
 }
 
-/* decision lens */
+/* what was edited, on one line however many there are */
+.scene__edits {
+    margin-top: var(--dl-space-4);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
 
-.lens {
+/* project and console, under the scene */
+
+.project {
+    flex-shrink: 0;
+    height: 140px;
+    background-color: var(--dl-base);
+}
+
+.project .tab--active {
+    background-color: var(--dl-base);
+}
+
+.project__page {
+    flex-grow: 1;
+    flex-direction: row;
+}
+
+.project__folders {
+    flex-shrink: 0;
+    width: 156px;
+    padding: 6px var(--dl-space-8);
+}
+
+.project__folder {
+    flex-direction: row;
+    align-items: center;
+    height: 22px;
+    margin-bottom: var(--dl-space-2);
+    padding: 0 var(--dl-space-4);
+    border-radius: 2px;
+}
+
+/* a folder inside Assets */
+.project__folder--inner {
+    padding-left: 20px;
+}
+
+/* the one whose files are listed beside it */
+.project__folder--open {
+    background-color: var(--dl-window);
+}
+
+.project__folder .unity-label {
+    margin-left: 6px;
+}
+
+.project__files {
+    flex-grow: 1;
+    padding: var(--dl-space-12);
+}
+
+.project__assets {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-top: var(--dl-space-4);
+}
+
+/* a scene, opened with a double click */
+.project__asset {
+    flex-direction: row;
+    align-items: center;
+    margin-right: var(--dl-space-8);
+    padding: var(--dl-space-4) var(--dl-space-12) var(--dl-space-4) var(--dl-space-4);
+    border-radius: 2px;
+}
+
+.project__asset:hover {
+    background-color: var(--dl-window);
+}
+
+.project__asset--selected,
+.project__asset--selected:hover {
+    background-color: var(--dl-selected);
+}
+
+.project__asset .unity-label {
+    margin-left: var(--dl-space-8);
+}
+
+/* the one that is open */
+.project__asset--open .unity-label {
+    -unity-font-style: bold;
+}
+
+.console {
+    flex-grow: 1;
+}
+
+.console__bar {
+    flex-direction: row;
+    flex-shrink: 0;
+    align-items: center;
+    height: 28px;
+    padding: 0 var(--dl-space-8);
+    border-bottom-width: 1px;
+    border-bottom-color: var(--dl-border);
+}
+
+.console__empty {
+    padding: var(--dl-space-8) var(--dl-space-12);
+}
+
+.console__line {
+    padding: var(--dl-space-4) var(--dl-space-12);
+    border-bottom-width: 1px;
+    border-bottom-color: var(--dl-border);
+    white-space: normal;
+}
+
+/* inspector and decision lens, sharing the right side */
+
+.side {
     flex-shrink: 0;
     width: 420px;
     background-color: var(--dl-window);
 }
+
+.side__page {
+    flex-grow: 1;
+}
+
+.inspector {
+    padding: var(--dl-space-12) var(--dl-space-16) var(--dl-space-16);
+}
+
+.inspector__header {
+    flex-direction: row;
+    align-items: center;
+    height: 28px;
+}
+
+.inspector__header .heading {
+    margin-left: var(--dl-space-4);
+}
+
+/* tag and layer side by side under the name, the two boxes the same width. the last box's gap is pulled back */
+.inspector__tags {
+    flex-direction: row;
+    align-items: center;
+    margin: var(--dl-space-4) -16px 0 0;
+    padding-left: 18px;
+}
+
+.inspector__tags .caption {
+    margin-right: var(--dl-space-8);
+}
+
+/* outlined and not filled in, as these can only be read */
+.inspector__tag {
+    flex-grow: 1;
+    flex-basis: 0;
+    height: 22px;
+    margin-right: var(--dl-space-16);
+    padding: 0 var(--dl-space-8);
+    border-width: 1px;
+    border-radius: 2px;
+    border-color: var(--dl-border);
+    overflow: hidden;
+    color: var(--dl-muted);
+    text-overflow: ellipsis;
+    -unity-text-align: middle-left;
+}
+
+.inspector__section {
+    margin-top: var(--dl-space-12);
+    padding-top: var(--dl-space-8);
+    border-top-width: 1px;
+    border-top-color: var(--dl-border);
+}
+
+/* the arrow and the component's name, pressed to fold its rows away */
+.inspector__section-head {
+    flex-direction: row;
+    align-items: center;
+    height: 28px;
+}
+
+.inspector__section-title {
+    margin-left: 6px;
+    -unity-font-style: bold;
+}
+
+.inspector__section--folded .inspector__section-head .icon {
+    rotate: -90deg;
+}
+
+.inspector__section--empty .inspector__section-head .icon {
+    visibility: hidden;
+}
+
+/* rows start under the component's name, past the arrow */
+.inspector__section-body {
+    padding-left: 18px;
+}
+
+.inspector .unity-base-field {
+    min-height: 28px;
+}
+
+.inspector__row {
+    flex-direction: row;
+    align-items: center;
+    min-height: 28px;
+}
+
+.inspector__label {
+    flex-shrink: 0;
+    width: 120px;
+}
+
+.inspector__row--element .inspector__label {
+    padding-left: var(--dl-space-12);
+    color: var(--dl-muted);
+}
+
+/* a value that can only be read, so plain text where a field would have its box, starting where a box's text does */
+.inspector__value {
+    flex-grow: 1;
+    flex-basis: 0;
+    padding: 0 7px;
+    overflow: hidden;
+    color: var(--dl-muted);
+    text-overflow: ellipsis;
+}
+
+/* greyed out while the Game tab is open */
+.scene__tools:disabled {
+    opacity: 0.4;
+}
+
+/* decision lens */
 
 /* below the tab strip, holding the scroll view and the What If panel over it */
 .lens__body {
@@ -224,6 +776,7 @@
 
 .lens__badge {
     padding: var(--dl-space-2) var(--dl-space-8);
+    border-radius: 2px;
     background-color: var(--dl-selected);
 }
 
@@ -249,7 +802,7 @@
     align-items: center;
     justify-content: space-between;
     min-height: 32px;
-    padding: 6px var(--dl-space-16) 6px var(--dl-space-4);
+    padding: 6px var(--dl-space-8);
     border-bottom-width: 1px;
     border-bottom-color: var(--dl-border);
 }
@@ -332,28 +885,33 @@
 }
 
 .table__cell {
-    padding-left: var(--dl-space-4);
+    padding-left: var(--dl-space-8);
+}
+
+/* the candidate whose conditions are listed under the table */
+.table__row--listed .table__cell--candidate {
+    -unity-font-style: bold;
 }
 
 .table__cell--candidate {
-    width: 83px;
+    width: 100px;
 }
 
 .table__cell--distance {
-    width: 59px;
+    width: 68px;
 }
 
 .table__cell--sight {
-    width: 101px;
+    width: 88px;
 }
 
 .table__cell--priority {
-    width: 60px;
+    width: 52px;
 }
 
 .table__cell--result {
     flex-grow: 1;
-    padding-right: var(--dl-space-16);
+    padding-right: var(--dl-space-8);
     -unity-text-align: middle-right;
 }
 
@@ -456,6 +1014,12 @@
     border-color: var(--dl-control-border);
 }
 
+.button--small.unity-button {
+    height: 20px;
+    padding: 0 var(--dl-space-8);
+    font-size: var(--dl-font-small);
+}
+
 .button.unity-button:hover {
     background-color: var(--dl-hover);
 }
@@ -500,8 +1064,8 @@
 .what-if__close.unity-button,
 .what-if__close.unity-button:focus {
     position: absolute;
-    top: var(--dl-space-8);
-    right: var(--dl-space-8);
+    top: var(--dl-space-12);
+    right: var(--dl-space-12);
     width: 24px;
     height: 24px;
     margin: 0;
@@ -525,8 +1089,16 @@
     color: var(--dl-text);
 }
 
+/* the name stays put above the part that scrolls */
+.what-if__header {
+    flex-shrink: 0;
+    padding: 20px var(--dl-space-16) var(--dl-space-12);
+    border-bottom-width: 1px;
+    border-bottom-color: var(--dl-border);
+}
+
 .what-if__content {
-    padding: 20px var(--dl-space-16);
+    padding: 0 var(--dl-space-16) 20px;
 }
 
 .what-if__footer {
@@ -553,12 +1125,13 @@
     margin: 0 var(--dl-space-4);
 }
 
-/* number and position boxes: dark inset fields like the checkboxes, blue while typing in one */
-.what-if .unity-base-text-field {
+/* number and position boxes, in What If and the Inspector: dark inset fields like the checkboxes,
+   blue while typing in one */
+.fields .unity-base-field {
     margin: 0;
 }
 
-.what-if .unity-base-text-field .unity-base-text-field__input {
+.fields .unity-base-text-field .unity-base-text-field__input {
     height: 24px;
     margin: 0;
     padding: 0 var(--dl-space-4);
@@ -573,19 +1146,19 @@
     --unity-selection-color: var(--dl-selected);
 }
 
-.what-if .unity-base-text-field:hover .unity-base-text-field__input {
+.fields .unity-base-text-field:hover .unity-base-text-field__input {
     border-color: var(--dl-control-border);
 }
 
-.what-if .unity-base-text-field:focus .unity-base-text-field__input {
+.fields .unity-base-text-field:focus .unity-base-text-field__input {
     border-color: var(--dl-blue);
     color: var(--dl-blue);
 }
 
 /* a label column shared with the position rows, like the Inspector, so the boxes in both sections start
    at the same place and the number boxes fill the rest of the row */
-.what-if__number .unity-base-field__label,
-.what-if__position > .unity-base-field__label {
+.field--number .unity-base-field__label,
+.field--vector > .unity-base-field__label {
     width: 120px;
     min-width: 120px;
     flex-grow: 0;
@@ -593,7 +1166,7 @@
     -unity-text-align: middle-left;
 }
 
-.what-if__number .unity-base-text-field__input {
+.field--number .unity-base-text-field__input {
     flex-grow: 1;
     width: auto;
     min-width: 0;
@@ -601,30 +1174,32 @@
 
 /* the object's name, then X, Y and Z boxes sharing the rest. rows set outright, as the runtime theme leaves
    the boxes in a column, where their flex-grow stretches them down instead of across */
-.what-if__position.unity-composite-field,
-.what-if__position .unity-composite-field__input,
-.what-if__position .unity-composite-field__field.unity-base-field {
+.field--vector.unity-composite-field,
+.field--vector .unity-composite-field__input,
+.field--vector .unity-composite-field__field.unity-base-field {
     flex-direction: row;
     align-items: center;
 }
 
-.what-if__position .unity-composite-field__input {
+/* pulled back by the first box's gap, so X starts where the number boxes do */
+.field--vector .unity-composite-field__input {
+    flex-grow: 1;
+    min-width: 0;
+    margin-left: -8px;
+}
+
+.field--vector .unity-composite-field__field .unity-base-text-field__input {
     flex-grow: 1;
     min-width: 0;
 }
 
-.what-if__position .unity-composite-field__field .unity-base-text-field__input {
-    flex-grow: 1;
-    min-width: 0;
-}
-
-.what-if__position .unity-composite-field__field.unity-base-field {
+.field--vector .unity-composite-field__field.unity-base-field {
     flex-basis: 0;
     flex-grow: 1;
     margin: 0 0 0 var(--dl-space-8);
 }
 
-.what-if__position .unity-composite-field__field > .unity-base-field__label {
+.field--vector .unity-composite-field__field > .unity-base-field__label {
     width: auto;
     min-width: 0;
     margin: 0 var(--dl-space-4) 0 0;
@@ -662,6 +1237,11 @@
 
 .what-if__change {
     flex-direction: row;
+}
+
+.what-if__empty {
+    padding: var(--dl-space-8) var(--dl-space-4);
+    white-space: normal;
 }
 
 .what-if__arrow {

@@ -6,10 +6,10 @@ using UnityEngine.UIElements;
 
 namespace DecisionLens {
 
-    // the Decision Lens panel on the right and the target bar under the scene, always about the selected object
+    // the Decision Lens tab, always about the selected object
     public class DecisionPanel {
 
-        // with the selected object, a decision maker, as the button only shows for those
+        // passes the selected decision maker, the only kind of object the button shows for
         public event Action<GameObject> WhatIfClicked;
 
         private readonly VisualElement content;
@@ -17,14 +17,16 @@ namespace DecisionLens {
         private readonly Label selectedName;
         private readonly Label selectedKind;
         private readonly Button whatIfButton;
-        private GameObject shown;
         private readonly VisualElement notes;
         private readonly BehaviorView behavior;
         private readonly VisualElement decision;
         private readonly VisualElement rows;
         private readonly ConditionsView conditions;
-        private readonly VisualElement targetInfo;
-        private readonly Label targetName;
+
+        private GameObject shown;
+
+        // the candidate whose conditions are listed, set by pressing its row
+        private DecisionCandidate inspected;
 
         public DecisionPanel(VisualElement root) {
             content = root.Q("lens-content");
@@ -38,8 +40,6 @@ namespace DecisionLens {
             decision = root.Q("decision");
             rows = root.Q("candidate-rows");
             conditions = new ConditionsView(root);
-            targetInfo = root.Q("target-info");
-            targetName = root.Q<Label>("target-name");
         }
 
         public void Show(GameObject selected, List<Decision> decisions) {
@@ -53,7 +53,6 @@ namespace DecisionLens {
             decision.EnableInClassList("is-hidden", own == null);
             whatIfButton.EnableInClassList("is-hidden", own == null);
             shown = selected;
-            targetInfo.EnableInClassList("is-blank", own == null);
             behavior.Show(machine);
 
             if (selected == null) {
@@ -61,30 +60,42 @@ namespace DecisionLens {
             }
 
             selectedName.text = selected.name;
-            selectedKind.text = machine != null ? $"{machine.Description} · State machine" : "Edit Mode";
+            selectedKind.text = machine != null ? $"{machine.Description} · State machine" : Explanation.Role(selected);
             if (own != null) {
-                ShowTable(own);
-                // sample values from the design until conditions are worked out from the decision
-                conditions.Show("Player", new[] {
-                    new Condition("In Range", "14.0 within 15", true),
-                    new Condition("Line Of Sight", "Blocked by Wall A", false),
-                    new Condition("Priority", "2 · above Creature 1", true),
-                });
+                CandidateResult listed = InspectedResult(own);
+                ShowTable(own, listed);
+                if (listed != null) {
+                    conditions.Show(listed.candidate.name, Conditions.For(own, listed));
+                }
             } else {
                 ShowNotes(selected, decisions);
             }
         }
 
-        // a decision maker gets its candidates, target first
-        private void ShowTable(Decision decision) {
-            targetName.text = decision.target != null ? decision.target.candidate.name : "None";
+        // the pressed candidate. until one is pressed, the one that would win if range and sight didn't count,
+        // since that is the one to ask about when it isn't the target
+        private CandidateResult InspectedResult(Decision decision) {
+            CandidateResult listed = decision.results.Find(r => r.candidate == inspected);
+            if (listed != null) {
+                return listed;
+            }
 
+            foreach (CandidateResult result in decision.results) {
+                if (listed == null || result.Beats(listed)) {
+                    listed = result;
+                }
+            }
+            return listed;
+        }
+
+        // a decision maker gets its candidates, target first
+        private void ShowTable(Decision decision, CandidateResult listed) {
             if (decision.target != null) {
-                AddRow(decision.target, true);
+                AddRow(decision.target, true, listed);
             }
             foreach (CandidateResult result in decision.results) {
                 if (result != decision.target) {
-                    AddRow(result, false);
+                    AddRow(result, false, listed);
                 }
             }
         }
@@ -108,10 +119,12 @@ namespace DecisionLens {
             notes.Add(note);
         }
 
-        private void AddRow(CandidateResult result, bool isTarget) {
+        private void AddRow(CandidateResult result, bool isTarget, CandidateResult listed) {
             VisualElement row = new VisualElement();
             row.AddToClassList("table__row");
             row.EnableInClassList("table__row--target", isTarget);
+            row.EnableInClassList("table__row--listed", result == listed);
+            row.RegisterCallback<PointerDownEvent>(evt => inspected = result.candidate);
 
             row.Add(Cell("candidate", result.candidate.name));
             row.Add(Cell("distance", result.distance.ToString("0.0", CultureInfo.InvariantCulture)));

@@ -130,6 +130,7 @@ GameObject:
   - component: {fileID: 43908543}
   - component: {fileID: 43908542}
   - component: {fileID: 43908544}
+  - component: {fileID: 43908545}
   m_Layer: 0
   m_Name: Guard
   m_TagString: Untagged
@@ -187,6 +188,23 @@ MonoBehaviour:
     endsWhen: Creature lost
   - name: Attacks player
     endsWhen: Target lost
+--- !u!114 &43908545
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 43908541}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 208afaf9143e4bd8ad6dac0b3a612a94, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: DecisionLens::DecisionLens.StateByTarget
+  reactions:
+  - target: {fileID: 1693434235}
+    state: Sees creature
+  - target: {fileID: 1826938634}
+    state: Attacks player
 --- !u!1 &74603399
 GameObject:
   m_ObjectHideFlags: 0
