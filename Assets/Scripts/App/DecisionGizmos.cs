@@ -22,44 +22,86 @@ namespace DecisionLens {
         [SerializeField] private Color behindWallColor = new Color32(0x8C, 0x8C, 0x8C, 0xFF);
         [SerializeField] private Color selectionColor = new Color32(0xEE, 0xEE, 0xEE, 0xFF);
 
-        private LineRenderer radius;
-        private LineRenderer selection;
-        private readonly List<LineRenderer> sightLines = new List<LineRenderer>();
-        private int sightLinesUsed;
-
-        void Awake() {
-            radius = NewCircle("Detection Radius");
-            selection = NewCircle("Selection");
+        // the lines on one layer, so a copy of the scene kept on another layer gets lines of its own
+        private class LineSet {
+            public int layer;
+            public LineRenderer radius;
+            public LineRenderer selection;
+            public readonly List<LineRenderer> sightLines = new List<LineRenderer>();
+            public int sightLinesUsed;
         }
 
-        // a decision maker gets its radius and all its sight lines, anything else only the sight lines it is part of
-        public void Draw(GameObject selected, List<Decision> decisions) {
-            radius.enabled = false;
-            sightLinesUsed = 0;
+        private readonly Dictionary<int, LineSet> sets = new Dictionary<int, LineSet>();
 
-            if (selected != null) {
+        // the set being drawn
+        private LineSet lines;
+
+        // Visible is the scene toolbar's Gizmos switch, which leaves only the selection ring. the lens has the other two
+        public bool Visible { get; set; } = true;
+        public bool ShowRadius { get; set; } = true;
+        public bool ShowSightLines { get; set; } = true;
+
+        // the Game tab shows the scene with nothing of the editor drawn over it, not even the selection ring
+        public bool InGameView { get; set; }
+
+        public void Draw(GameObject selected, List<Decision> decisions) {
+            Draw(selected, decisions, gameObject.layer);
+        }
+
+        // a decision maker gets its radius and all its sight lines, a candidate the lines to it,
+        // and an obstacle every line, so moving it shows them turning red or green
+        public void Draw(GameObject selected, List<Decision> decisions, int layer) {
+            if (InGameView) {
+                selected = null;
+            }
+            lines = SetFor(layer);
+            lines.radius.enabled = false;
+            lines.sightLinesUsed = 0;
+
+            if (selected != null && Visible) {
+                bool isObstacle = selected.GetComponent<SightObstacle>() != null;
                 foreach (Decision decision in decisions) {
-                    DrawDecision(decision, selected);
+                    DrawDecision(decision, selected, isObstacle);
                 }
             }
 
-            for (int i = sightLinesUsed; i < sightLines.Count; i++) {
-                sightLines[i].enabled = false;
+            for (int i = lines.sightLinesUsed; i < lines.sightLines.Count; i++) {
+                lines.sightLines[i].enabled = false;
             }
             DrawSelection(selected);
         }
 
-        private void DrawDecision(Decision decision, GameObject selected) {
+        public void Clear(int layer) {
+            Draw(null, null, layer);
+        }
+
+        private LineSet SetFor(int layer) {
+            if (!sets.TryGetValue(layer, out LineSet set)) {
+                set = new LineSet();
+                set.layer = layer;
+                sets[layer] = set;
+
+                lines = set;
+                set.radius = NewCircle("Detection Radius");
+                set.selection = NewCircle("Selection");
+            }
+            return set;
+        }
+
+        private void DrawDecision(Decision decision, GameObject selected, bool isObstacle) {
             DecisionMaker maker = decision.maker;
             bool ownDecision = maker.gameObject == selected;
 
-            if (ownDecision) {
-                radius.enabled = true;
-                SetCircle(radius, maker.transform.position, maker.DetectionRadius, radiusColor);
+            if (ownDecision && ShowRadius) {
+                lines.radius.enabled = true;
+                SetCircle(lines.radius, maker.transform.position, maker.DetectionRadius, radiusColor);
+            }
+            if (!ShowSightLines) {
+                return;
             }
 
             foreach (CandidateResult result in decision.results) {
-                if (ownDecision || result.Involves(selected)) {
+                if (ownDecision || isObstacle || result.Involves(selected)) {
                     DrawSight(maker, result);
                 }
             }
@@ -81,7 +123,7 @@ namespace DecisionLens {
         private void DrawSelection(GameObject selected) {
             Collider[] parts = TakesPart(selected) ? selected.GetComponentsInChildren<Collider>() : new Collider[0];
 
-            selection.enabled = parts.Length > 0;
+            lines.selection.enabled = parts.Length > 0;
             if (parts.Length == 0) {
                 return;
             }
@@ -93,7 +135,7 @@ namespace DecisionLens {
 
             Vector3 center = new Vector3(bounds.center.x, selected.transform.position.y, bounds.center.z);
             float size = new Vector2(bounds.extents.x, bounds.extents.z).magnitude + RING_MARGIN;
-            SetCircle(selection, center, size, selectionColor, Time.time * selectionSpin);
+            SetCircle(lines.selection, center, size, selectionColor, Time.unscaledTime * selectionSpin);
         }
 
         private static bool TakesPart(GameObject thing) {
@@ -103,11 +145,11 @@ namespace DecisionLens {
         }
 
         private void AddLine(Vector3 from, Vector3 to, Color color) {
-            if (sightLinesUsed == sightLines.Count) {
-                sightLines.Add(NewLine("Sight Line"));
+            if (lines.sightLinesUsed == lines.sightLines.Count) {
+                lines.sightLines.Add(NewLine("Sight Line"));
             }
 
-            LineRenderer line = sightLines[sightLinesUsed++];
+            LineRenderer line = lines.sightLines[lines.sightLinesUsed++];
             line.enabled = true;
             line.startColor = color;
             line.endColor = color;
@@ -128,6 +170,7 @@ namespace DecisionLens {
 
         private LineRenderer NewLine(string lineName) {
             GameObject holder = new GameObject(lineName);
+            holder.layer = lines.layer;
             holder.transform.SetParent(transform, false);
 
             LineRenderer line = holder.AddComponent<LineRenderer>();

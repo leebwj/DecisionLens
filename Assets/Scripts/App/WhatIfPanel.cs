@@ -31,9 +31,9 @@ namespace DecisionLens {
         }
     }
 
-    // the What If mode, an inset panel over the lens: settings to try on the first page, then how they change the
-    // decision on the second. it only shows what it's given, working out the what if is left to whoever opens it:
-    // fill the first page after Open, the second when ViewingChanges fires, and write it into the scene on Applied
+    // the What If panel, laid over the lens: settings to try on the first page, how they change the decision
+    // on the second. it only shows what it's given. whoever opens it fills the first page after Open,
+    // the second when ViewingChanges fires, and writes to the scene on Applied
     public class WhatIfPanel {
 
         // just before the second page shows, so it can be filled in
@@ -46,6 +46,7 @@ namespace DecisionLens {
         public event Action Cancelled;
 
         private readonly VisualElement panel;
+        private readonly VisualElement lens;
         private readonly VisualElement settingsPage;
         private readonly VisualElement changesPage;
         private readonly UQueryState<Label> subjectLabels;
@@ -63,6 +64,7 @@ namespace DecisionLens {
 
         public WhatIfPanel(VisualElement root) {
             panel = root.Q("what-if");
+            lens = root.Q("lens-scroll");
             settingsPage = root.Q("what-if-settings");
             changesPage = root.Q("what-if-changes");
             subjectLabels = root.Query<Label>(className: "what-if__subject").Build();
@@ -82,7 +84,7 @@ namespace DecisionLens {
             root.Q<Button>("what-if-close").clicked += Cancel;
         }
 
-        // on the first page with nothing in it, settingsTitle heads the numbers, like a component in the Inspector
+        // opens on an empty first page. settingsTitle heads the numbers, like a component's name in the Inspector
         public void Open(string subject, string settingsTitle) {
             subjectLabels.ForEach(label => label.text = subject);
             this.settingsTitle.text = settingsTitle;
@@ -92,14 +94,17 @@ namespace DecisionLens {
 
             ShowPage(settingsPage);
             panel.RemoveFromClassList("is-hidden");
+
+            // the lens is covered anyway, and its scroll bar would show past the panel's edge
+            lens.AddToClassList("is-blank");
         }
 
         public void Close() {
             panel.AddToClassList("is-hidden");
+            lens.RemoveFromClassList("is-blank");
         }
 
-        // first page. the fields come back so their values can be read and watched
-
+        // each Add puts a field on the first page and returns it, so its value can be read and watched
         public FloatField AddNumber(string label, float value) {
             return AddSetting(new FloatField(label) { value = value });
         }
@@ -110,7 +115,7 @@ namespace DecisionLens {
 
         public Vector3Field AddPosition(string label, Vector3 value) {
             Vector3Field field = new Vector3Field(label) { value = value };
-            field.AddToClassList("what-if__position");
+            field.AddToClassList("field--vector");
             positionRows.Add(FieldRow(field));
             return field;
         }
@@ -127,19 +132,22 @@ namespace DecisionLens {
             computedRows.Add(LensRow.New("Target", target ?? "None", valueClass: "lens__badge"));
         }
 
-        // second page
-
+        // fills the second page
         public void ShowComparison(string original, string whatIf, IEnumerable<Change> edited, IEnumerable<Change> conditions) {
             originalTarget.text = original ?? "None";
             whatIfTarget.text = whatIf ?? "None";
             whatIfCard.EnableInClassList("what-if__card--changed", original != whatIf);
 
             FillChanges(editedRows, edited);
+            if (editedRows.childCount == 0) {
+                Label nothing = new Label("Nothing edited yet. Change a value or drag an object in the What If Preview.");
+                editedRows.Add(LensRow.Styled(nothing, "caption what-if__empty"));
+            }
             FillChanges(conditionRows, conditions);
         }
 
         private T AddSetting<T>(T field) where T : VisualElement {
-            field.AddToClassList("what-if__number");
+            field.AddToClassList("field--number");
             settingRows.Add(FieldRow(field));
             return field;
         }
