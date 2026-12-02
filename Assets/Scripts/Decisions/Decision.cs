@@ -25,6 +25,14 @@ namespace DecisionLens {
         public bool CanSee => blockedBy == null;
         public bool Passes => inRange && CanSee;
 
+        // the higher priority wins, the nearer one on a tie
+        public bool Beats(CandidateResult other) {
+            if (candidate.Priority != other.candidate.Priority) {
+                return candidate.Priority > other.candidate.Priority;
+            }
+            return distance < other.distance;
+        }
+
         public bool IsBlockedBy(GameObject thing) => blockedBy != null && blockedBy.gameObject == thing;
         public bool Involves(GameObject thing) => candidate.gameObject == thing || IsBlockedBy(thing);
     }

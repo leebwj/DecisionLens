@@ -6,7 +6,7 @@ namespace DecisionLens {
     public class DecisionCandidate : MonoBehaviour {
 
         [SerializeField] private int priority = 1;
-        [SerializeField] private float sightHeight = 1f;
+        [SerializeField, Min(0f)] private float sightHeight = 1f;
 
         public int Priority {
             get => priority;

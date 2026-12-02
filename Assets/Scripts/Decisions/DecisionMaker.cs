@@ -6,10 +6,14 @@ namespace DecisionLens {
     // picks a target: it has to be in range and in sight, then the highest priority wins, the nearer one on a tie
     public class DecisionMaker : MonoBehaviour {
 
-        [SerializeField] private float detectionRadius = 15f;
-        [SerializeField] private float eyeHeight = 1f;
+        [SerializeField, Min(0f)] private float detectionRadius = 15f;
+        [SerializeField, Min(0f)] private float eyeHeight = 1f;
 
-        public float DetectionRadius => detectionRadius;
+        public float DetectionRadius {
+            get => detectionRadius;
+            set => detectionRadius = Mathf.Max(0f, value);
+        }
+
         public Vector3 Eye => transform.position + Vector3.up * eyeHeight;
 
         public Decision Decide(List<DecisionCandidate> candidates, List<SightObstacle> obstacles) {
@@ -23,7 +27,7 @@ namespace DecisionLens {
                 CandidateResult result = Check(candidate, obstacles);
                 decision.results.Add(result);
 
-                if (result.Passes && (decision.target == null || Beats(result, decision.target))) {
+                if (result.Passes && (decision.target == null || result.Beats(decision.target))) {
                     decision.target = result;
                 }
             }
@@ -49,13 +53,6 @@ namespace DecisionLens {
                 }
             }
             return result;
-        }
-
-        private static bool Beats(CandidateResult a, CandidateResult b) {
-            if (a.candidate.Priority != b.candidate.Priority) {
-                return a.candidate.Priority > b.candidate.Priority;
-            }
-            return a.distance < b.distance;
         }
     }
 }

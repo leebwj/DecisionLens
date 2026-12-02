@@ -10,6 +10,45 @@ namespace DecisionLens {
             return $"{thing.name} does not make or take part in any decisions.";
         }
 
+        // what something is to the decisions in the scene, for under its name
+        public static string Role(GameObject thing) {
+            List<string> roles = new List<string>();
+            if (thing.GetComponent<DecisionMaker>() != null) {
+                roles.Add("Decision maker");
+            }
+            if (thing.TryGetComponent(out DecisionCandidate candidate)) {
+                roles.Add($"Candidate · Priority {candidate.Priority}");
+            }
+            if (thing.GetComponent<SightObstacle>() != null) {
+                roles.Add("Sight obstacle");
+            }
+            return roles.Count > 0 ? string.Join(" · ", roles) : "Scene object";
+        }
+
+        public static string TargetName(Decision decision) {
+            return decision.target != null ? decision.target.candidate.name : "None";
+        }
+
+        // for the bar under the scene: a decision maker's own target, or for anything else the target of each
+        // decision maker it matters to, so moving a wall shows who ends up targeting what.
+        // null when there is nothing to say
+        public static string Targets(List<Decision> decisions, GameObject thing) {
+            if (thing == null) {
+                return null;
+            }
+
+            List<string> targets = new List<string>();
+            foreach (Decision decision in decisions) {
+                if (decision.maker.gameObject == thing) {
+                    return TargetName(decision);
+                }
+                if (For(decision, thing) != null) {
+                    targets.Add($"{decision.maker.name} → {TargetName(decision)}");
+                }
+            }
+            return targets.Count > 0 ? string.Join(",  ", targets) : null;
+        }
+
         // how something fits into someone else's decision, null if it isn't part of it
         public static string For(Decision decision, GameObject thing) {
             CandidateResult result = decision.results.Find(r => r.candidate.gameObject == thing);

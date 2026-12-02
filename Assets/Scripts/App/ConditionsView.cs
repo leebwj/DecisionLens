@@ -3,19 +3,6 @@ using UnityEngine.UIElements;
 
 namespace DecisionLens {
 
-    // one rule a candidate was checked against, as the lens shows it
-    public readonly struct Condition {
-        public readonly string name;
-        public readonly string detail;
-        public readonly bool passed;
-
-        public Condition(string name, string detail, bool passed) {
-            this.name = name;
-            this.detail = detail;
-            this.passed = passed;
-        }
-    }
-
     // how one candidate did against each condition, under the candidates table
     public class ConditionsView {
 
