@@ -4,8 +4,8 @@ using UnityEngine.UIElements;
 
 namespace DecisionLens {
 
-    // play, pause and step, like the editor's. the scene stands still until Play is pressed,
-    // but decisions are worked out either way
+    // play, pause and step, like the editor's. the scene stands still until Play is pressed, apart from the
+    // characters' idle loops, which keep going so the scene doesn't look frozen. decisions are worked out either way
     public class PlayControls {
 
         private readonly VisualElement play;
@@ -65,8 +65,13 @@ namespace DecisionLens {
             stepEnds = Time.frameCount + 1;
         }
 
-        // every frame, after animations have moved
+        // every frame, after animations have moved. time stands still outside Play, so the idle loops are moved on here
         public void Update() {
+            if (!Playing) {
+                foreach (Animator animator in UnityEngine.Object.FindObjectsByType<Animator>(FindObjectsSortMode.None)) {
+                    animator.Update(Time.unscaledDeltaTime);
+                }
+            }
             if (stepEnds >= 0 && Time.frameCount >= stepEnds) {
                 stepEnds = -1;
                 Apply();
