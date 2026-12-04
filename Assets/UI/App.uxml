@@ -272,6 +272,9 @@
                                         <ui:Label name="what-if-settings-title" text="Settings" class="heading lens__section" />
                                         <ui:VisualElement name="what-if-setting-rows" />
 
+                                        <ui:Label text="Priority" class="heading lens__section" />
+                                        <ui:VisualElement name="what-if-priority-rows" />
+
                                         <ui:Label text="Position" class="heading lens__section" />
                                         <ui:VisualElement name="what-if-position-rows" />
 

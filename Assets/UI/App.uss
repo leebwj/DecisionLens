@@ -999,6 +999,21 @@
     border-bottom-color: var(--dl-border);
 }
 
+/* takes what the value leaves and wraps there, so a long name or detail never runs under the value */
+.lens__row-text {
+    flex-shrink: 1;
+    min-width: 0;
+    margin-right: var(--dl-space-12);
+}
+
+.lens__row-text > .unity-label {
+    white-space: normal;
+}
+
+.lens__row-value {
+    flex-shrink: 0;
+}
+
 .lens__row-detail {
     margin-top: var(--dl-space-2);
 }
@@ -1365,6 +1380,9 @@
     min-width: 120px;
     flex-grow: 0;
     flex-shrink: 0;
+    padding-right: var(--dl-space-8);
+    overflow: hidden;
+    text-overflow: ellipsis;
     -unity-text-align: middle-left;
 }
 
@@ -1435,10 +1453,25 @@
     margin-top: var(--dl-space-4);
     font-size: var(--dl-font-large);
     -unity-font-style: bold;
+    white-space: normal;
 }
 
+/* the arrow and the new value stay together, and drop under the old one when the two don't fit on a line */
 .what-if__change {
     flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.what-if__after {
+    flex-direction: row;
+    flex-shrink: 1;
+    min-width: 0;
+}
+
+.what-if__change .unity-label {
+    flex-shrink: 1;
+    min-width: 0;
+    white-space: normal;
 }
 
 .what-if__empty {
@@ -1446,6 +1479,7 @@
     white-space: normal;
 }
 
-.what-if__arrow {
+.what-if__change .what-if__arrow {
+    flex-shrink: 0;
     margin: 0 var(--dl-space-8);
 }

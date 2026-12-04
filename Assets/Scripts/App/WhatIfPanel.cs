@@ -54,6 +54,7 @@ namespace DecisionLens {
         private readonly VisualElement changesPage;
         private readonly UQueryState<Label> subjectLabels;
         private readonly VisualElement settingRows;
+        private readonly VisualElement priorityRows;
         private readonly VisualElement positionRows;
         private readonly VisualElement activeRows;
         private readonly VisualElement computedRows;
@@ -74,6 +75,7 @@ namespace DecisionLens {
             changesPage = root.Q("what-if-changes");
             subjectLabels = root.Query<Label>(className: "what-if__subject").Build();
             settingRows = root.Q("what-if-setting-rows");
+            priorityRows = root.Q("what-if-priority-rows");
             positionRows = root.Q("what-if-position-rows");
             activeRows = root.Q("what-if-active-rows");
             computedRows = root.Q("what-if-computed-rows");
@@ -94,6 +96,7 @@ namespace DecisionLens {
             subjectLabels.ForEach(label => label.text = subject);
             settingsScroll.scrollOffset = Vector2.zero;
             settingRows.Clear();
+            priorityRows.Clear();
             positionRows.Clear();
             activeRows.Clear();
             computedRows.Clear();
@@ -114,11 +117,11 @@ namespace DecisionLens {
 
         // each Add puts a field on the first page and returns it, so its value can be read and watched
         public FloatField AddNumber(string label, float value) {
-            return AddSetting(new FloatField(label) { value = value });
+            return AddNumberRow(settingRows, new FloatField(label) { value = value });
         }
 
-        public IntegerField AddWholeNumber(string label, int value) {
-            return AddSetting(new IntegerField(label) { value = value });
+        public IntegerField AddPriority(string candidate, int value) {
+            return AddNumberRow(priorityRows, new IntegerField(candidate) { value = value });
         }
 
         public Vector3Field AddPosition(string label, Vector3 value) {
@@ -159,9 +162,9 @@ namespace DecisionLens {
             FillChanges(conditionRows, conditions);
         }
 
-        private T AddSetting<T>(T field) where T : VisualElement {
+        private static T AddNumberRow<T>(VisualElement rows, T field) where T : VisualElement {
             field.AddToClassList("field--number");
-            settingRows.Add(FieldRow(field));
+            rows.Add(FieldRow(field));
             return field;
         }
 
@@ -189,9 +192,12 @@ namespace DecisionLens {
             detail.Add(LensRow.Styled(new Label(change.before), "caption " + ToneClass(change.beforeTone)));
 
             if (change.Changed) {
-                detail.Add(LensRow.Styled(new Label("→"), "caption what-if__arrow"));
+                VisualElement after = new VisualElement();
+                after.AddToClassList("what-if__after");
+                after.Add(LensRow.Styled(new Label("→"), "caption what-if__arrow"));
                 string afterClass = change.afterTone == Tone.Plain ? "is-changed" : ToneClass(change.afterTone);
-                detail.Add(LensRow.Styled(new Label(change.after), "caption " + afterClass));
+                after.Add(LensRow.Styled(new Label(change.after), "caption " + afterClass));
+                detail.Add(after);
             }
             return detail;
         }

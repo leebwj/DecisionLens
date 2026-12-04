@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -62,29 +63,29 @@ namespace DecisionLens {
             panel.Open(copy.name);
 
             // everything the decision could involve, candidates first. inactive ones too, as they can be made active here
-            List<GameObject> others = new List<GameObject>();
+            List<GameObject> candidates = new List<GameObject>();
+            List<GameObject> obstacles = new List<GameObject>();
             foreach (GameObject thing in scene.Copies) {
-                if (thing != copy.gameObject && Roles.Has(thing, DecisionRole.Candidate)) {
-                    others.Add(thing);
+                if (thing == copy.gameObject) {
+                    continue;
                 }
-            }
-            int candidateCount = others.Count;
-            foreach (GameObject thing in scene.Copies) {
-                if (thing != copy.gameObject && Roles.Has(thing, DecisionRole.SightObstacle) && !others.Contains(thing)) {
-                    others.Add(thing);
+                if (Roles.Has(thing, DecisionRole.Candidate)) {
+                    candidates.Add(thing);
+                } else if (Roles.Has(thing, DecisionRole.SightObstacle)) {
+                    obstacles.Add(thing);
                 }
             }
 
             FloatField radius = panel.AddNumber("Detection Radius", copy.DetectionRadius);
             fields.Bind(radius, () => copy.DetectionRadius, value => copy.DetectionRadius = value);
-            foreach (GameObject thing in others.GetRange(0, candidateCount)) {
+            foreach (GameObject thing in candidates) {
                 DecisionCandidate candidate = thing.GetComponent<DecisionCandidate>();
-                IntegerField priority = panel.AddWholeNumber($"Priority · {candidate.name}", candidate.Priority);
+                IntegerField priority = panel.AddPriority(candidate.name, candidate.Priority);
                 fields.Bind(priority, () => candidate.Priority, value => candidate.Priority = value);
             }
 
             AddPosition(copy.transform);
-            foreach (GameObject thing in others) {
+            foreach (GameObject thing in candidates.Concat(obstacles)) {
                 AddPosition(thing.transform);
                 Toggle active = panel.AddActive(thing.name, thing.activeSelf);
                 fields.Bind(active, () => thing.activeSelf, value => thing.SetActive(value));
@@ -213,9 +214,12 @@ namespace DecisionLens {
             }
         }
 
-        // "Player 2 · Creature 1"
+        // "Player 2 · Creature 1". non-breaking spaces inside each entry and before each dot, so a long list
+        // only wraps between entries
         private static string Priorities(Decision decision) {
-            return string.Join(" · ", decision.results.ConvertAll(result => $"{result.candidate.name} {result.candidate.Priority}"));
+            const char KEEP = '\u00A0';
+            List<string> entries = decision.results.ConvertAll(result => $"{result.candidate.name} {result.candidate.Priority}".Replace(' ', KEEP));
+            return string.Join(KEEP + "· ", entries);
         }
     }
 }
