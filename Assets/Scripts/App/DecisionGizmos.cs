@@ -73,11 +73,11 @@ namespace DecisionLens {
 
             if (selected != null && Visible) {
                 bool selectedDecides = decisions.Exists(d => d.maker.gameObject == selected);
-                int lane = 0;
+                int arched = 0;
                 foreach (Decision decision in decisions) {
                     bool isOthers = decision.maker.gameObject != selected;
                     bool involved = decision.results.Exists(r => r.inRange && r.Involves(selected));
-                    float arc = selectedDecides && isOthers && involved ? ARC_HEIGHT * ++lane : 0f;
+                    float arc = selectedDecides && isOthers && involved ? ARC_HEIGHT * ++arched : 0f;
                     DrawDecision(decision, selected, arc);
                 }
             }

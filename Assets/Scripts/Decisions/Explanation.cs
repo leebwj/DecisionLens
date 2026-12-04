@@ -23,7 +23,6 @@ namespace DecisionLens {
             return $"{thing.name} is inactive, so decisions ignore it.";
         }
 
-
         // for the console: who a decision maker targets, and once that changes, what changed it
         public static string TargetChange(Decision decision, DecisionCandidate before, bool seenBefore) {
             string maker = decision.maker.name;
