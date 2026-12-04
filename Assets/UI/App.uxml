@@ -44,7 +44,7 @@
                     <ui:Label text="Hierarchy" class="tab tab--active" />
                 </ui:VisualElement>
                 <ui:VisualElement class="hierarchy__search">
-                    <ui:Label text="+" class="hierarchy__add" />
+                    <ui:Label name="hierarchy-add" text="+" class="hierarchy__add" />
                     <ui:VisualElement class="search">
                         <ui:VisualElement class="icon icon--small icon--search" />
                         <ui:TextField name="hierarchy-search" placeholder-text="All" class="search__field" />

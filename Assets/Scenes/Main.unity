@@ -1814,6 +1814,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: DecisionLens::DecisionLens.LensApp
   sceneCamera: {fileID: 330585545}
   gizmos: {fileID: 2146650633}
+  newObjectMaterial: {fileID: 2100000, guid: 6bda11c8b50545b3b5e9b3f325019f00, type: 2}
 --- !u!114 &2146650633
 MonoBehaviour:
   m_ObjectHideFlags: 0

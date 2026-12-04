@@ -4,12 +4,13 @@ using UnityEngine;
 
 namespace DecisionLens {
 
-    // undo and redo for edits to the scene: where its objects stand, how they are turned and sized,
+    // undo and redo for edits to the scene: which objects are in it, where they stand, how they are turned and sized,
     // whether they are active, and the scripts on them, switched on or off and with their settings
     public class EditHistory {
 
         // everything that can be edited, as it was at one moment
         private class Snapshot {
+            public bool[] inScene;
             public Vector3[] positions;
             public Quaternion[] rotations;
             public Vector3[] scales;
@@ -18,6 +19,11 @@ namespace DecisionLens {
             public object[] settings;
         }
 
+        // the scene's objects as the app lists them. a deleted object is only taken out of it and switched off,
+        // so undo can put it back
+        private readonly List<GameObject> scene;
+
+        // every object ever in the scene, in the order the scene lists them
         private readonly List<Transform> transforms = new List<Transform>();
         private readonly List<MonoBehaviour> scripts = new List<MonoBehaviour>();
 
@@ -37,19 +43,24 @@ namespace DecisionLens {
         public bool CanUndo => past.Count > 0;
         public bool CanRedo => future.Count > 0;
 
-        public EditHistory(IEnumerable<GameObject> sceneObjects) {
-            foreach (GameObject sceneObject in sceneObjects) {
-                transforms.Add(sceneObject.transform);
-
-                foreach (MonoBehaviour script in sceneObject.GetComponents<MonoBehaviour>()) {
-                    Track(script);
-                }
+        public EditHistory(List<GameObject> scene) {
+            this.scene = scene;
+            foreach (GameObject sceneObject in scene) {
+                Track(sceneObject);
             }
             current = Take();
         }
 
-        // for a script added later. scripts are only ever added, so an older snapshot is just shorter,
-        // and a script it doesn't reach counts as switched off: undoing the step that added it switches it off
+        // for an object added to the scene later. objects are only ever added here, so an older snapshot is just
+        // shorter, and an object it doesn't reach counts as not in the scene: undoing the step that made it takes it out
+        public void Track(GameObject sceneObject) {
+            transforms.Add(sceneObject.transform);
+            foreach (MonoBehaviour script in sceneObject.GetComponents<MonoBehaviour>()) {
+                Track(script);
+            }
+        }
+
+        // for a script added later, which an older snapshot counts as switched off in the same way
         public void Track(MonoBehaviour script) {
             scripts.Add(script);
             foreach (FieldInfo field in ScriptFields.Of(script)) {
@@ -107,6 +118,7 @@ namespace DecisionLens {
 
         private Snapshot Take() {
             Snapshot snapshot = new Snapshot {
+                inScene = new bool[transforms.Count],
                 positions = new Vector3[transforms.Count],
                 rotations = new Quaternion[transforms.Count],
                 scales = new Vector3[transforms.Count],
@@ -116,6 +128,7 @@ namespace DecisionLens {
             };
 
             for (int i = 0; i < transforms.Count; i++) {
+                snapshot.inScene[i] = scene.Contains(transforms[i].gameObject);
                 snapshot.positions[i] = transforms[i].localPosition;
                 snapshot.rotations[i] = transforms[i].localRotation;
                 snapshot.scales[i] = transforms[i].localScale;
@@ -131,7 +144,14 @@ namespace DecisionLens {
         }
 
         private void Restore(Snapshot snapshot) {
+            scene.Clear();
             for (int i = 0; i < transforms.Count; i++) {
+                if (!InScene(snapshot, i)) {
+                    transforms[i].gameObject.SetActive(false);
+                    continue;
+                }
+
+                scene.Add(transforms[i].gameObject);
                 transforms[i].localPosition = snapshot.positions[i];
                 transforms[i].localRotation = snapshot.rotations[i];
                 transforms[i].localScale = snapshot.scales[i];
@@ -145,6 +165,11 @@ namespace DecisionLens {
             }
         }
 
+        // an object a snapshot doesn't reach was made after it
+        private static bool InScene(Snapshot snapshot, int index) {
+            return index < snapshot.inScene.Length && snapshot.inScene[index];
+        }
+
         // a stack's array lists it top first, so it is pushed back from the far end
         private static void Refill(Stack<Snapshot> stack, Snapshot[] from) {
             stack.Clear();
@@ -153,10 +178,15 @@ namespace DecisionLens {
             }
         }
 
+        // an object out of the scene in both has nothing else about it that counts
         private static bool Same(Snapshot a, Snapshot b) {
-            for (int i = 0; i < a.positions.Length; i++) {
-                if (a.positions[i] != b.positions[i] || a.rotations[i] != b.rotations[i] || a.scales[i] != b.scales[i]
-                    || a.active[i] != b.active[i]) {
+            for (int i = 0; i < Mathf.Max(a.inScene.Length, b.inScene.Length); i++) {
+                bool inScene = InScene(a, i);
+                if (inScene != InScene(b, i)) {
+                    return false;
+                }
+                if (inScene && (a.positions[i] != b.positions[i] || a.rotations[i] != b.rotations[i] || a.scales[i] != b.scales[i]
+                    || a.active[i] != b.active[i])) {
                     return false;
                 }
             }

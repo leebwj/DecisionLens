@@ -16,6 +16,10 @@ namespace DecisionLens {
         private readonly TextField search;
         private readonly VisualElement clear;
 
+        // the scene's objects, which can be added to and taken from at any time
+        private IReadOnlyList<GameObject> objects;
+        private GameObject selected;
+
         // null for the empty space under the rows, which clears the selection as in the editor
         public event Action<GameObject> Clicked;
 
@@ -45,8 +49,33 @@ namespace DecisionLens {
 
         public void Show(string scene, IReadOnlyList<GameObject> objects) {
             sceneName.text = scene;
-            rows.Clear();
+            this.objects = objects;
+            Rebuild();
+        }
 
+        public void SetSelected(GameObject selected) {
+            this.selected = selected;
+            foreach (VisualElement row in rows.Children()) {
+                row.EnableInClassList("hierarchy__row--selected", row.userData == (object)selected);
+            }
+        }
+
+        public void Search(string text) {
+            search.value = text;
+        }
+
+        // every frame: the rows follow objects added and deleted, and inactive objects are greyed out, as in the editor
+        public void Refresh() {
+            if (!RowsMatchObjects()) {
+                Rebuild();
+            }
+            foreach (VisualElement row in rows.Children()) {
+                row.EnableInClassList("hierarchy__row--inactive", !((GameObject)row.userData).activeSelf);
+            }
+        }
+
+        private void Rebuild() {
+            rows.Clear();
             foreach (GameObject sceneObject in objects) {
                 VisualElement row = new VisualElement();
                 row.userData = sceneObject;
@@ -67,23 +96,19 @@ namespace DecisionLens {
                 rows.Add(row);
             }
             Filter();
+            SetSelected(selected);
         }
 
-        public void SetSelected(GameObject selected) {
-            foreach (VisualElement row in rows.Children()) {
-                row.EnableInClassList("hierarchy__row--selected", row.userData == (object)selected);
+        private bool RowsMatchObjects() {
+            if (rows.childCount != objects.Count) {
+                return false;
             }
-        }
-
-        public void Search(string text) {
-            search.value = text;
-        }
-
-        // every frame: inactive objects are greyed out, as in the editor
-        public void Refresh() {
-            foreach (VisualElement row in rows.Children()) {
-                row.EnableInClassList("hierarchy__row--inactive", !((GameObject)row.userData).activeSelf);
+            for (int i = 0; i < objects.Count; i++) {
+                if (rows[i].userData != (object)objects[i]) {
+                    return false;
+                }
             }
+            return true;
         }
 
         private void Filter() {

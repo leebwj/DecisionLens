@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -15,6 +16,9 @@ namespace DecisionLens {
 
         [SerializeField] private Camera sceneCamera;
         [SerializeField] private DecisionGizmos gizmos;
+
+        // for objects made from the GameObject menu, as the built-in default material doesn't draw in this pipeline
+        [SerializeField] private Material newObjectMaterial;
 
         private VisualElement root;
         private HierarchyPanel hierarchy;
@@ -90,8 +94,11 @@ namespace DecisionLens {
             AddMenus();
         }
 
-        // null clears the selection
+        // null clears the selection. a console line can still name an object that has since been deleted
         public void Select(GameObject target) {
+            if (target != null && !sceneObjects.Contains(target)) {
+                return;
+            }
             Selected = target;
             hierarchy.SetSelected(target);
         }
@@ -124,6 +131,10 @@ namespace DecisionLens {
             }
             ForgetTargetsOfOthers(makers);
 
+            // undo can take out an object made since
+            if (Selected != null && !sceneObjects.Contains(Selected)) {
+                Select(null);
+            }
             hierarchy.Refresh();
             inspector.Show(Selected);
             decisionPanel.Show(Selected, Decisions);
@@ -205,17 +216,25 @@ namespace DecisionLens {
             menus.Add("Edit", "Undo", "Ctrl+Z", history.Undo, () => history.CanUndo);
             menus.Add("Edit", "Redo", "Ctrl+Y", history.Redo, () => history.CanRedo);
             menus.AddSeparator("Edit");
+            menus.Add("Edit", "Duplicate", "Ctrl+D", Duplicate, CanChangeSelected);
+            menus.Add("Edit", "Delete", "Delete", Delete, CanChangeSelected);
+            menus.AddSeparator("Edit");
             menus.Add("Edit", "Frame Selected", "F", () => viewport.Frame(Selected), () => viewport.Interactive);
             menus.AddSeparator("Edit");
             menus.Add("Edit", "Play", "Ctrl+P", play.TogglePlay);
             menus.Add("Edit", "Pause", "Ctrl+Shift+P", play.TogglePause);
             menus.Add("Edit", "Step", "Ctrl+Alt+P", play.Step, () => play.Playing);
 
+            menus.Add("GameObject", "Create Empty", "Ctrl+Shift+N", () => Create(null), CanChangeScene);
+            menus.AddSeparator("GameObject");
+            foreach (PrimitiveType shape in new[] { PrimitiveType.Cube, PrimitiveType.Sphere, PrimitiveType.Capsule, PrimitiveType.Cylinder }) {
+                menus.Add("GameObject", shape.ToString(), null, () => Create(shape), CanChangeScene);
+            }
+            menus.AddOpener(root.Q<Label>("hierarchy-add"), "GameObject");
+
             // the editor's own entries, which have nothing to do here
             menus.Add("Assets", "Create");
             menus.Add("Assets", "Import New Asset...");
-            menus.Add("GameObject", "Create Empty", "Ctrl+Shift+N");
-            menus.Add("GameObject", "3D Object");
             menus.Add("Component", "Add...", "Ctrl+Shift+A");
 
             menus.Add("Window", "Inspector", null, () => sideTabs.Open(0));
@@ -232,6 +251,71 @@ namespace DecisionLens {
             menus.AddShortcut("R", () => toolbar.Use(SceneTool.Scale));
             menus.AddShortcut("2", toolbar.ToggleTopDown);
             menus.AddShortcut("Ctrl+Shift+Z", history.Redo);
+
+            // a Mac keyboard's delete key is Backspace, and the editor there deletes with Cmd+Backspace
+            menus.AddShortcut("Backspace", Delete);
+            menus.AddShortcut("Ctrl+Backspace", Delete);
+        }
+
+        // the What If's copy of the scene is made when it opens, so the scene keeps its objects until it closes
+        private bool CanChangeScene() {
+            return !whatIf.IsOpen;
+        }
+
+        private bool CanChangeSelected() {
+            return Selected != null && CanChangeScene();
+        }
+
+        // where the scene view is looking, standing on the ground, as the editor puts a new object at the view's pivot.
+        // null makes an empty one
+        private void Create(PrimitiveType? shape) {
+            GameObject made = shape.HasValue ? GameObject.CreatePrimitive(shape.Value) : new GameObject();
+            made.name = FreeName(shape.HasValue ? shape.Value.ToString() : "GameObject");
+
+            Vector3 spot = viewport.LookedAt();
+            if (made.TryGetComponent(out Renderer body)) {
+                body.sharedMaterial = newObjectMaterial;
+                spot.y = body.bounds.extents.y;
+            }
+            made.transform.position = spot;
+            AddToScene(made);
+        }
+
+        // in the same place, numbered like the editor's copies
+        private void Duplicate() {
+            if (!CanChangeSelected()) {
+                return;
+            }
+            Transform original = Selected.transform;
+            GameObject copy = Instantiate(Selected, original.position, original.rotation);
+            copy.name = FreeName(Regex.Replace(Selected.name, @" \(\d+\)$", ""));
+            AddToScene(copy);
+        }
+
+        // taken out of the scene and switched off rather than destroyed, so undo can put it back
+        private void Delete() {
+            if (!CanChangeSelected()) {
+                return;
+            }
+            GameObject deleted = Selected;
+            Select(null);
+            sceneObjects.Remove(deleted);
+            deleted.SetActive(false);
+        }
+
+        private void AddToScene(GameObject made) {
+            sceneObjects.Add(made);
+            history.Track(made);
+            Select(made);
+        }
+
+        // the name, or with the first number after it that no object in the scene has yet
+        private string FreeName(string name) {
+            string free = name;
+            for (int number = 1; sceneObjects.Exists(thing => thing.name == free); number++) {
+                free = $"{name} ({number})";
+            }
+            return free;
         }
 
         // in the Console, opened so it is seen

@@ -368,7 +368,7 @@ namespace DecisionLens {
         }
 
         // the spot on the ground in the middle of the view
-        private Vector3 LookedAt() {
+        public Vector3 LookedAt() {
             Ray forward = new Ray(camera.transform.position, camera.transform.forward);
             if (!new Plane(Vector3.up, Vector3.zero).Raycast(forward, out float distance)) {
                 distance = camera.farClipPlane * 0.5f;

@@ -18,22 +18,24 @@ namespace DecisionLens {
         }
 
         private readonly VisualElement window;
-        private readonly List<Label> titles;
         private readonly VisualElement list;
         private readonly List<Item> items = new List<Item>();
         private Label open;
 
+        // what each title or other opener shows, by the menu name its items are added under
+        private readonly Dictionary<Label, string> menuOf = new Dictionary<Label, string>();
+
         // window is the element that fills the app, which the open menu is laid over
         public MenuBar(VisualElement window) {
             this.window = window;
-            titles = window.Query<Label>(className: "menu-bar__item").ToList();
 
             list = new VisualElement();
             list.AddToClassList("menu");
             list.AddToClassList("is-hidden");
             window.Add(list);
 
-            foreach (Label title in titles) {
+            foreach (Label title in window.Query<Label>(className: "menu-bar__item").ToList()) {
+                menuOf[title] = title.text;
                 title.RegisterCallback<PointerDownEvent>(evt => Show(open == title ? null : title));
                 // with one menu open, moving along the bar opens the others
                 title.RegisterCallback<PointerEnterEvent>(evt => {
@@ -64,6 +66,12 @@ namespace DecisionLens {
             Add(menu, null);
         }
 
+        // something outside the bar that opens one of its menus under itself, like the + over the hierarchy
+        public void AddOpener(Label opener, string menu) {
+            menuOf[opener] = menu;
+            opener.RegisterCallback<PointerDownEvent>(evt => Show(open == opener ? null : opener));
+        }
+
         // a key that does something without being listed in a menu, like the tool keys
         public void AddShortcut(string shortcut, Action run) {
             Add(null, null, shortcut, run);
@@ -86,7 +94,7 @@ namespace DecisionLens {
 
             list.Clear();
             foreach (Item item in items) {
-                if (item.menu == title.text) {
+                if (item.menu == menuOf[title]) {
                     list.Add(item.name != null ? Row(item) : LensRow.Styled(new VisualElement(), "menu__separator"));
                 }
             }
@@ -113,7 +121,7 @@ namespace DecisionLens {
 
         private void CloseIfOutside(PointerDownEvent evt) {
             VisualElement pressed = evt.target as VisualElement;
-            if (open != null && pressed != null && !list.Contains(pressed) && !titles.Contains(pressed as Label)) {
+            if (open != null && pressed != null && !list.Contains(pressed) && !(pressed is Label label && menuOf.ContainsKey(label))) {
                 Show(null);
             }
         }
