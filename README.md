@@ -10,7 +10,7 @@ Install Unity 6000.3.23f1 from Unity Hub.
 
 ## AI Usage / Attribution
 
-High Fidelity:
+Figma High Fidelity:
 - For creating starter components of High Fidelity Design:
 
   - “Make starter components for Decision Lens’s high fidelity design from the low fidelity design and sketch. Create Unity themed components, fonts, typefaces, and minimize unnecessary texts. Make the starter components to help start with developing the high fidelity prototype”
